@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="badge">
+      <circle cx="512" cy="512" r="320"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#badge)">
+    <polygon points="200,720 370,420 540,720" fill="#7FA88F"/>
+    <polygon points="300,720 560,250 820,720" fill="#F4EEE1"/>
+    <path d="M0 700C220 640 420 690 560 670C700 650 860 640 1024 670V1024H0Z" fill="#24563F"/>
+    <path d="M454.4 954L569.6 800.4L684.8 714L492.8 570L646.4 454.8L531.2 368.4L560 330" fill="none" stroke="#E07A1F" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0 48"/>
+    <circle cx="560" cy="330" r="28" fill="#E07A1F"/>
+    <circle cx="560" cy="330" r="10" fill="#F4EEE1"/>
+  </g>
+</svg>
