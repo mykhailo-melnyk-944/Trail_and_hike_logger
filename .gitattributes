@@ -1,0 +1,2 @@
+# Keep LF line endings on every OS, otherwise Prettier flags every line on Windows checkouts.
+* text=auto eol=lf
