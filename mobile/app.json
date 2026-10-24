@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "Stopa",
+    "slug": "stopa",
+    "scheme": "stopa",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F7F5F0",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.blackdragon944.stopa",
+      "adaptiveIcon": {
+        "backgroundColor": "#2F6B4F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#2F6B4F"
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "968c86bf-d554-4b60-9890-838e062319af"
+      }
+    },
+    "owner": "blackdragon944"
+  }
+}
