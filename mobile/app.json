@@ -31,6 +31,12 @@
           "backgroundColor": "#2F6B4F"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "968c86bf-d554-4b60-9890-838e062319af"
+      }
+    },
+    "owner": "blackdragon944"
   }
 }
