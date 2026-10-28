@@ -30,7 +30,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#2F6B4F"
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "extra": {
       "eas": {
