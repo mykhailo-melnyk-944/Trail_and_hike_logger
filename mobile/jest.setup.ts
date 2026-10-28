@@ -4,3 +4,6 @@ jest.mock('expo-font', () => ({
   isLoaded: () => true,
   loadAsync: () => Promise.resolve(),
 }));
+
+// expo-sqlite is a native module; tests get an in-memory SQLite running in Node instead.
+jest.mock('expo-sqlite', () => require('./test-utils/expoSqliteMock'));
