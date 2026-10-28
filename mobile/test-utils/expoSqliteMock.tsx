@@ -8,6 +8,14 @@ import { createTestDb, type TestDb } from './testDb';
 
 const DbContext = createContext<TestDb | null>(null);
 
+type Seed = (db: Db) => Promise<void>;
+let seed: Seed | null = null;
+
+// Lets a screen test put data into the database the provider creates, after migrations run.
+export function setMockDbSeed(nextSeed: Seed | null): void {
+  seed = nextSeed;
+}
+
 type Props = {
   children: ReactNode;
   onInit?: (db: Db) => Promise<void>;
@@ -19,9 +27,12 @@ export function SQLiteProvider({ children, onInit }: Props) {
   useEffect(() => {
     const testDb = createTestDb();
     let cancelled = false;
-    (onInit ? onInit(testDb) : Promise.resolve()).then(() => {
+    async function init() {
+      await onInit?.(testDb);
+      await seed?.(testDb);
       if (!cancelled) setDb(testDb);
-    });
+    }
+    void init();
     return () => {
       cancelled = true;
       testDb.close();
