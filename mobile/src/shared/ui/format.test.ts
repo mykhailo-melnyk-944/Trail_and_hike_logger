@@ -1,4 +1,4 @@
-import { formatDate, formatDistance, formatDuration } from './format';
+import { formatDate, formatDistance, formatDuration, formatTime } from './format';
 
 describe('formatDistance', () => {
   test.each([
@@ -31,4 +31,12 @@ test('formatDate uses the Czech date format', () => {
   const timestamp = new Date(2026, 9, 28, 14, 30).getTime();
 
   expect(formatDate(timestamp)).toBe('28. 10. 2026');
+});
+
+test.each([
+  [new Date(2026, 9, 28, 14, 5), '14:05'],
+  [new Date(2026, 9, 28, 7, 30), '7:30'],
+  [new Date(2026, 9, 28, 0, 0), '0:00'],
+])('formatTime(%s) → %s', (date, expected) => {
+  expect(formatTime(date.getTime())).toBe(expected);
 });

@@ -29,3 +29,10 @@ const dateFormatter = new Intl.DateTimeFormat('cs-CZ', {
 export function formatDate(timestamp: number): string {
   return dateFormatter.format(new Date(timestamp));
 }
+
+// 24-hour "14:05", built by hand so it doesn't depend on the phone's locale data.
+export function formatTime(timestamp: number): string {
+  const date = new Date(timestamp);
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  return `${date.getHours()}:${minutes}`;
+}
