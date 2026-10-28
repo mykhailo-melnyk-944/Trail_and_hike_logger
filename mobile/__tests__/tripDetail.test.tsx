@@ -1,4 +1,4 @@
-import { renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
 import { insertPoints } from '@/shared/db/pointsRepository';
 import { insertTrip } from '@/shared/db/tripsRepository';
@@ -51,4 +51,47 @@ test('says so when the trip does not exist', async () => {
   await renderRouter('./app', { initialUrl: '/trip/missing' });
 
   expect(await screen.findByText(/Výlet nebyl nalezen/)).toBeOnTheScreen();
+});
+
+describe('editing', () => {
+  beforeEach(() => {
+    setMockDbSeed(async (db) => {
+      await insertTrip(db, makeTrip({ id: 'trip-1', name: 'Sněžka', note: null }));
+    });
+  });
+
+  test('renames the trip and adds a note', async () => {
+    await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+    await fireEvent.press(await screen.findByText('Upravit název a poznámku'));
+
+    await fireEvent.changeText(screen.getByLabelText('Název'), '  Sněžka z Pece  ');
+    await fireEvent.changeText(screen.getByLabelText('Poznámka'), 'Krásný výhled');
+    await fireEvent.press(screen.getByText('Uložit'));
+
+    expect(await screen.findByText('Sněžka z Pece')).toBeOnTheScreen();
+    expect(screen.getByText('Krásný výhled')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Název')).toBeNull();
+  });
+
+  test('shows an error and keeps the form open when the name is empty', async () => {
+    await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+    await fireEvent.press(await screen.findByText('Upravit název a poznámku'));
+
+    await fireEvent.changeText(screen.getByLabelText('Název'), '   ');
+    await fireEvent.press(screen.getByText('Uložit'));
+
+    expect(screen.getByText('Zadejte název výletu.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Název')).toBeOnTheScreen();
+  });
+
+  test('cancel discards the changes', async () => {
+    await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+    await fireEvent.press(await screen.findByText('Upravit název a poznámku'));
+
+    await fireEvent.changeText(screen.getByLabelText('Název'), 'Jiný název');
+    await fireEvent.press(screen.getByText('Zrušit'));
+
+    expect(screen.getByText('Sněžka')).toBeOnTheScreen();
+    expect(screen.queryByText('Jiný název')).toBeNull();
+  });
 });
