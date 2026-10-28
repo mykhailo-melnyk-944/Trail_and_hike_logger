@@ -48,3 +48,12 @@ test('opens the trip detail when a trip is tapped', async () => {
 
   expect(screen).toHavePathname('/trip/trip-42');
 });
+
+test('the dev button inserts a sample trip into the list', async () => {
+  await renderRouter('./app', { initialUrl: '/' });
+
+  await fireEvent.press(await screen.findByText('Vložit ukázkový výlet (dev)'));
+
+  expect(await screen.findByText('Ukázkový výlet – Petřín')).toBeOnTheScreen();
+  expect(screen.getByText('6,3 km')).toBeOnTheScreen();
+});

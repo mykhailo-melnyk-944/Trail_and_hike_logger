@@ -1,9 +1,12 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
+import { Alert } from 'react-native';
 
 import { getAllTrips } from '@/shared/db/tripsRepository';
 import type { Trip } from '@/shared/types';
+
+import { insertSampleTrip } from './sampleTrip';
 
 export function useTrips() {
   const db = useSQLiteContext();
@@ -37,5 +40,16 @@ export function useTrips() {
     setRefreshing(false);
   }, [load]);
 
-  return { trips, loading, refreshing, error, refresh };
+  // Development only; the button that calls this is hidden in release builds.
+  const addSampleTrip = useCallback(async () => {
+    try {
+      await insertSampleTrip(db);
+      await load();
+    } catch (e) {
+      console.warn('Adding sample trip failed', e);
+      Alert.alert('Ukázkový výlet se nepodařilo vložit', 'Zkuste to prosím znovu.');
+    }
+  }, [db, load]);
+
+  return { trips, loading, refreshing, error, refresh, addSampleTrip };
 }

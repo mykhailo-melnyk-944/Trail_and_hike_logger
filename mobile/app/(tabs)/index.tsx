@@ -5,7 +5,7 @@ import { useTrips } from '@/features/trips/useTrips';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 export default function TripsScreen() {
-  const { trips, loading, refreshing, error, refresh } = useTrips();
+  const { trips, loading, refreshing, error, refresh, addSampleTrip } = useTrips();
 
   if (loading) {
     return (
@@ -34,6 +34,13 @@ export default function TripsScreen() {
       onRefresh={refresh}
       refreshing={refreshing}
       contentContainerStyle={trips.length === 0 ? styles.emptyContainer : styles.list}
+      ListHeaderComponent={
+        __DEV__ ? (
+          <Pressable style={styles.devButton} onPress={addSampleTrip} accessibilityRole="button">
+            <Text style={styles.devButtonText}>Vložit ukázkový výlet (dev)</Text>
+          </Pressable>
+        ) : undefined
+      }
       ListEmptyComponent={
         <View style={styles.center}>
           <Text style={styles.emptyTitle}>Zatím žádné výlety</Text>
@@ -52,6 +59,7 @@ const styles = StyleSheet.create({
   // flexGrow lets the empty state fill the screen, so it can be centered and pulled to refresh.
   emptyContainer: {
     flexGrow: 1,
+    padding: spacing.md,
   },
   center: {
     flex: 1,
@@ -74,6 +82,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderRadius: radius.md,
     backgroundColor: colors.primary,
+  },
+  devButton: {
+    alignItems: 'center',
+    padding: spacing.sm,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.textMuted,
+  },
+  devButtonText: {
+    ...typography.caption,
+    color: colors.textMuted,
   },
   buttonText: {
     ...typography.body,
