@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { DeleteTripButton } from '@/features/trips/components/DeleteTripButton';
 import { TripForm } from '@/features/trips/components/TripForm';
 import { TripSummary } from '@/features/trips/components/TripSummary';
 import { useTrip } from '@/features/trips/useTrip';
@@ -60,6 +61,7 @@ export default function TripDetailScreen() {
           >
             <Text style={styles.buttonText}>Upravit název a poznámku</Text>
           </Pressable>
+          <DeleteTripButton trip={trip} />
         </>
       )}
     </ScrollView>

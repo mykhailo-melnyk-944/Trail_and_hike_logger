@@ -1,4 +1,5 @@
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
 
 import { insertPoints } from '@/shared/db/pointsRepository';
 import { insertTrip } from '@/shared/db/tripsRepository';
@@ -93,5 +94,55 @@ describe('editing', () => {
 
     expect(screen.getByText('Sněžka')).toBeOnTheScreen();
     expect(screen.queryByText('Jiný název')).toBeNull();
+  });
+});
+
+describe('deleting', () => {
+  type AlertButtons = Parameters<typeof Alert.alert>[2];
+
+  // Alert is a native dialog; the test reads its buttons and presses one itself.
+  function pressAlertButton(text: string) {
+    const buttons: AlertButtons = jest.mocked(Alert.alert).mock.lastCall?.[2];
+    const button = buttons?.find((candidate) => candidate.text === text);
+    if (!button?.onPress) throw new Error(`Alert has no button "${text}"`);
+    button.onPress();
+  }
+
+  beforeEach(() => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    setMockDbSeed(async (db) => {
+      await insertTrip(db, makeTrip({ id: 'trip-1', name: 'Sněžka' }));
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('asks first, then deletes the trip and returns to the list', async () => {
+    await renderRouter('./app', { initialUrl: '/' });
+    await fireEvent.press(await screen.findByText('Sněžka'));
+    await fireEvent.press(await screen.findByText('Smazat výlet'));
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Smazat výlet?',
+      expect.stringContaining('Sněžka'),
+      expect.any(Array),
+    );
+
+    await act(async () => pressAlertButton('Smazat'));
+
+    expect(await screen.findByText('Zatím žádné výlety')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/');
+  });
+
+  test('cancelling the dialog keeps the trip', async () => {
+    await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+    await fireEvent.press(await screen.findByText('Smazat výlet'));
+
+    expect(jest.mocked(Alert.alert).mock.lastCall?.[2]).toContainEqual(
+      expect.objectContaining({ text: 'Zrušit', style: 'cancel' }),
+    );
+    expect(screen.getByText('Sněžka')).toBeOnTheScreen();
   });
 });
