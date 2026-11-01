@@ -2,6 +2,7 @@ import * as Location from 'expo-location';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Alert, type AlertButton } from 'react-native';
 
+import { setFreshStart } from '@/features/tracking/recovery';
 import type { Db } from '@/shared/db/database';
 import { insertPoints } from '@/shared/db/pointsRepository';
 import { insertRecordingTrip, pauseTripRecording } from '@/shared/db/recordingRepository';
@@ -16,6 +17,8 @@ const MINUTE = 60_000;
 beforeEach(() => {
   jest.clearAllMocks();
   mockLocationAllowed();
+  // The app has been running for a while, past the check for an interrupted recording.
+  setFreshStart(false);
   jest.spyOn(Date, 'now').mockReturnValue(NOW);
 });
 

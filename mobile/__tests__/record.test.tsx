@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 
+import { setFreshStart } from '@/features/tracking/recovery';
 import { insertPoints } from '@/shared/db/pointsRepository';
 import { insertRecordingTrip } from '@/shared/db/recordingRepository';
 
@@ -14,6 +15,8 @@ const MINUTE = 60_000;
 beforeEach(() => {
   jest.clearAllMocks();
   mockLocationAllowed();
+  // The app has been running for a while, past the check for an interrupted recording.
+  setFreshStart(false);
   // A fixed clock, so the running time on the screen is known.
   jest.spyOn(Date, 'now').mockReturnValue(NOW);
 });
