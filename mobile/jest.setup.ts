@@ -12,6 +12,25 @@ afterEach(() => {
   require('./test-utils/expoSqliteMock').setMockDbSeed(null);
 });
 
+// expo-location and expo-task-manager talk to native code. Their functions become jest.fn() and each
+// test sets the answers it needs, e.g. jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true).
+jest.mock('expo-location', () => ({
+  ...jest.requireActual<typeof import('expo-location')>('expo-location'),
+  getForegroundPermissionsAsync: jest.fn(),
+  requestForegroundPermissionsAsync: jest.fn(),
+  getBackgroundPermissionsAsync: jest.fn(),
+  requestBackgroundPermissionsAsync: jest.fn(),
+  hasServicesEnabledAsync: jest.fn(),
+  enableNetworkProviderAsync: jest.fn(),
+  startLocationUpdatesAsync: jest.fn(),
+  stopLocationUpdatesAsync: jest.fn(),
+  hasStartedLocationUpdatesAsync: jest.fn(),
+}));
+
+jest.mock('expo-task-manager', () => ({
+  defineTask: jest.fn(),
+}));
+
 // expo-crypto's randomUUID is native; Node's built-in one gives the same kind of v4 UUID.
 jest.mock('expo-crypto', () => ({
   randomUUID: () => require('node:crypto').randomUUID(),
