@@ -1,35 +1,18 @@
 import * as Location from 'expo-location';
 import { PermissionsAndroid, Platform } from 'react-native';
 
+import { mockLocationAllowed, permission } from '../../../test-utils/location';
 import {
   askForNotifications,
   findPermissionProblem,
   requestBackgroundPermission,
 } from './locationPermissions';
 
-function permission(
-  granted: boolean,
-  overrides: Partial<Location.LocationPermissionResponse> = {},
-): Location.LocationPermissionResponse {
-  return {
-    granted,
-    status: granted ? Location.PermissionStatus.GRANTED : Location.PermissionStatus.DENIED,
-    canAskAgain: true,
-    expires: 'never',
-    ...overrides,
-  };
-}
-
 const coarse = permission(true, { android: { accuracy: 'coarse' } });
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(Location.getForegroundPermissionsAsync).mockResolvedValue(permission(true));
-  jest.mocked(Location.requestForegroundPermissionsAsync).mockResolvedValue(permission(true));
-  jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true);
-  jest.mocked(Location.enableNetworkProviderAsync).mockResolvedValue();
-  jest.mocked(Location.getBackgroundPermissionsAsync).mockResolvedValue(permission(true));
-  jest.mocked(Location.requestBackgroundPermissionsAsync).mockResolvedValue(permission(true));
+  mockLocationAllowed();
 });
 
 describe('findPermissionProblem', () => {

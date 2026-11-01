@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 
 import {
@@ -19,6 +19,9 @@ export function useLocationPermission(onReady: () => Promise<void>) {
   const [step, setStep] = useState<PermissionStep | null>(null);
   // Disables the buttons while something runs, so a double tap can't start two recordings.
   const [busy, setBusy] = useState(false);
+  // The background location is explained and asked for once while the screen lives (in practice
+  // once per app run), not again before every Pokračovat.
+  const backgroundAnswered = useRef(false);
 
   async function guarded(action: () => Promise<void>) {
     setBusy(true);
@@ -42,15 +45,16 @@ export function useLocationPermission(onReady: () => Promise<void>) {
   function check() {
     return guarded(async () => {
       const problem = await findPermissionProblem();
-      if (problem) {
-        setStep(problem);
-      } else {
+      if (problem === null || (problem === 'explainBackground' && backgroundAnswered.current)) {
         await ready();
+      } else {
+        setStep(problem);
       }
     });
   }
 
   function allowBackground() {
+    backgroundAnswered.current = true;
     return guarded(async () => {
       if (await requestBackgroundPermission()) {
         await ready();
@@ -61,6 +65,7 @@ export function useLocationPermission(onReady: () => Promise<void>) {
   }
 
   function startWithoutBackground() {
+    backgroundAnswered.current = true;
     return guarded(ready);
   }
 

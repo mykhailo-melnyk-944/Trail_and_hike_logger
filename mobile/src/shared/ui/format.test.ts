@@ -1,4 +1,12 @@
-import { formatDate, formatDistance, formatDuration, formatTime } from './format';
+import {
+  formatAltitude,
+  formatClock,
+  formatDate,
+  formatDistance,
+  formatDuration,
+  formatPace,
+  formatTime,
+} from './format';
 
 describe('formatDistance', () => {
   test.each([
@@ -24,6 +32,38 @@ describe('formatDuration', () => {
   ])('%d ms → %s', (ms, expected) => {
     expect(formatDuration(ms)).toBe(expected);
   });
+});
+
+describe('formatClock', () => {
+  test.each([
+    [0, '0:00:00'],
+    [59_999, '0:00:59'],
+    [61_000, '0:01:01'],
+    [(60 * 60 + 2 * 60 + 3) * 1000, '1:02:03'],
+    [10 * 60 * 60_000, '10:00:00'],
+  ])('%d ms → %s', (ms, expected) => {
+    expect(formatClock(ms)).toBe(expected);
+  });
+});
+
+describe('formatPace', () => {
+  test.each([
+    [null, '–'],
+    [360, '6:00 min/km'],
+    [365.4, '6:05 min/km'],
+    [359.7, '6:00 min/km'],
+    [754, '12:34 min/km'],
+  ])('%s s/km → %s', (secondsPerKm, expected) => {
+    expect(formatPace(secondsPerKm)).toBe(expected);
+  });
+});
+
+test.each([
+  [null, '–'],
+  [1603.4, '1603 m'],
+  [-2.6, '-3 m'],
+])('formatAltitude(%s) → %s', (meters, expected) => {
+  expect(formatAltitude(meters)).toBe(expected);
 });
 
 test('formatDate uses the Czech date format', () => {

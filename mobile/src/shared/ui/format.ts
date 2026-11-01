@@ -20,6 +20,31 @@ export function formatDuration(ms: number): string {
   return `${hours} h ${String(minutes).padStart(2, '0')} min`;
 }
 
+// Running time of a recording, "1:02:03".
+export function formatClock(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+// "6:05 min/km", or a dash while there is no pace yet.
+export function formatPace(secondsPerKm: number | null): string {
+  if (secondsPerKm === null) {
+    return '–';
+  }
+  // Rounded to whole seconds first, so 359.7 s gives "6:00", not "5:60".
+  const totalSeconds = Math.round(secondsPerKm);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')} min/km`;
+}
+
+export function formatAltitude(meters: number | null): string {
+  return meters === null ? '–' : `${Math.round(meters)} m`;
+}
+
 const dateFormatter = new Intl.DateTimeFormat('cs-CZ', {
   day: 'numeric',
   month: 'numeric',

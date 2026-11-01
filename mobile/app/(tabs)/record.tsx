@@ -1,5 +1,104 @@
-import { PlaceholderScreen } from '@/shared/ui/PlaceholderScreen';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+
+import { PermissionPrompt } from '@/features/tracking/components/PermissionPrompt';
+import { RecordingStats } from '@/features/tracking/components/RecordingStats';
+import { useLocationPermission } from '@/features/tracking/useLocationPermission';
+import { useRecording } from '@/features/tracking/useRecording';
+import { Button } from '@/shared/ui/Button';
+import { colors, spacing, typography } from '@/shared/ui/theme';
 
 export default function RecordScreen() {
-  return <PlaceholderScreen description="Tady půjde spustit nahrávání trasy přes GPS." />;
+  const recording = useRecording();
+  const permission = useLocationPermission(recording.startOrResume);
+  const busy = recording.busy || permission.busy;
+
+  if (permission.step) {
+    return <PermissionPrompt step={permission.step} permission={permission} />;
+  }
+
+  if (recording.loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (recording.status === 'idle') {
+    return (
+      <View style={styles.center}>
+        {recording.loadError !== null && <Text style={styles.warning}>{recording.loadError}</Text>}
+        <Text style={styles.title}>Připraveno k nahrávání</Text>
+        <Text style={styles.message}>
+          Trasa se zaznamenává i se zhasnutým displejem, telefon můžete dát do kapsy.
+        </Text>
+        <Button title="Start" onPress={permission.check} disabled={busy} />
+      </View>
+    );
+  }
+
+  const running = recording.status === 'recording';
+  return (
+    <View style={styles.container}>
+      <Text style={[styles.status, !running && styles.statusPaused]}>
+        {running ? 'Nahrává se' : 'Pozastaveno'}
+      </Text>
+      {recording.loadError !== null && <Text style={styles.warning}>{recording.loadError}</Text>}
+      {recording.locationOff && (
+        <Text style={styles.warning}>
+          Poloha v telefonu je vypnutá, trasa se teď nezaznamenává.
+        </Text>
+      )}
+      {!recording.locationOff && recording.waitingForGps && (
+        <Text style={styles.hint}>Čekám na signál GPS…</Text>
+      )}
+      <RecordingStats {...recording.stats} />
+      {running ? (
+        <Button title="Pauza" variant="secondary" onPress={recording.pause} disabled={busy} />
+      ) : (
+        <Button title="Pokračovat" onPress={permission.check} disabled={busy} />
+      )}
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+    backgroundColor: colors.background,
+  },
+  container: {
+    flex: 1,
+    gap: spacing.md,
+    padding: spacing.md,
+    backgroundColor: colors.background,
+  },
+  title: {
+    ...typography.heading,
+    color: colors.text,
+  },
+  message: {
+    ...typography.body,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
+  status: {
+    ...typography.heading,
+    color: colors.primary,
+  },
+  statusPaused: {
+    color: colors.textMuted,
+  },
+  hint: {
+    ...typography.body,
+    color: colors.textMuted,
+  },
+  warning: {
+    ...typography.body,
+    color: colors.danger,
+  },
+});
