@@ -53,6 +53,28 @@ export async function getPointsByTrip(db: Db, tripId: string): Promise<TrackPoin
   return rows.map(rowToPoint);
 }
 
+// Newer points only, so the recording screen reads just what was added since it last looked.
+// The point filter keeps timestamps of a trip strictly increasing, so no point is skipped.
+export async function getPointsAfter(
+  db: Db,
+  tripId: string,
+  timestamp: number,
+): Promise<TrackPoint[]> {
+  const rows = await db.getAllAsync<TrackPointRow>(
+    'SELECT * FROM track_points WHERE trip_id = ? AND timestamp > ? ORDER BY timestamp, id',
+    [tripId, timestamp],
+  );
+  return rows.map(rowToPoint);
+}
+
+export async function getLastPoint(db: Db, tripId: string): Promise<TrackPoint | null> {
+  const row = await db.getFirstAsync<TrackPointRow>(
+    'SELECT * FROM track_points WHERE trip_id = ? ORDER BY timestamp DESC, id DESC LIMIT 1',
+    [tripId],
+  );
+  return row ? rowToPoint(row) : null;
+}
+
 export async function countPointsByTrip(db: Db, tripId: string): Promise<number> {
   const row = await db.getFirstAsync<{ count: number }>(
     'SELECT COUNT(*) AS count FROM track_points WHERE trip_id = ?',

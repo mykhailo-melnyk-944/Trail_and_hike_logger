@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 
-import { getAllTrips } from '@/shared/db/tripsRepository';
+import { getFinishedTrips } from '@/shared/db/tripsRepository';
 import type { Trip } from '@/shared/types';
 
 import { insertSampleTrip } from './sampleTrip';
@@ -17,7 +17,7 @@ export function useTrips() {
 
   const load = useCallback(async () => {
     try {
-      setTrips(await getAllTrips(db));
+      setTrips(await getFinishedTrips(db));
       setError(null);
     } catch (e) {
       console.warn('Loading trips failed', e);
