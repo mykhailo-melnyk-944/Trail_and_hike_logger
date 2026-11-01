@@ -1,5 +1,5 @@
 import * as Location from 'expo-location';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
@@ -110,6 +110,26 @@ export function useRecording() {
     await refresh();
   }
 
+  // Stop is a pause plus the summary: until the trip is saved there, the recording can continue.
+  async function stop() {
+    if (!recording) {
+      return;
+    }
+    setBusy(true);
+    try {
+      if (recording.trip.status === 'recording') {
+        await pauseRecording(db, recording.trip.id);
+      }
+      router.push('/recording-summary');
+    } catch (e) {
+      console.warn('Stopping the recording failed', e);
+      Alert.alert('Nahrávání se nepodařilo zastavit', 'Zkuste to prosím znovu.');
+    } finally {
+      setBusy(false);
+    }
+    await refresh();
+  }
+
   const status = statusOf(recording);
   const elapsedMs = recording && snapshot ? elapsedTime(recording, snapshot.now) : 0;
   const distanceMeters = snapshot?.track?.distanceMeters ?? 0;
@@ -134,5 +154,6 @@ export function useRecording() {
     locationOff: status === 'recording' && snapshot?.locationOn === false,
     startOrResume,
     pause,
+    stop,
   };
 }

@@ -58,6 +58,7 @@ export default function RecordScreen() {
       ) : (
         <Button title="Pokračovat" onPress={permission.check} disabled={busy} />
       )}
+      <Button title="Stop" variant="danger" onPress={recording.stop} disabled={busy} />
     </View>
   );
 }
