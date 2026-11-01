@@ -31,7 +31,15 @@
           "backgroundColor": "#2F6B4F"
         }
       ],
-      "expo-sqlite"
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true,
+          "androidForegroundServiceIcon": "./assets/android-icon-monochrome.png"
+        }
+      ]
     ],
     "extra": {
       "eas": {
