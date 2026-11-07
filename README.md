@@ -17,6 +17,7 @@ Semestrální projekt do předmětu AP5PM.
 ## Struktura
 
 - `mobile/` – mobilní aplikace, návod ke spuštění je v [mobile/README.md](mobile/README.md)
+- `backend/` – server v Rustu, návod je v [backend/README.md](backend/README.md)
 
 ## Rozdělení práce
 
