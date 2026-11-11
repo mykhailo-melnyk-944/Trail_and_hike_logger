@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { TripRouteMap } from '@/features/map/components/TripRouteMap';
+import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
+import { useAddPhoto } from '@/features/photos/useAddPhoto';
 import { DeleteTripButton } from '@/features/trips/components/DeleteTripButton';
 import { TripForm } from '@/features/trips/components/TripForm';
 import { TripSummary } from '@/features/trips/components/TripSummary';
@@ -13,6 +15,7 @@ export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trip, points, pointCount, loading, error, reload } = useTrip(id);
   const [editing, setEditing] = useState(false);
+  const photo = useAddPhoto(trip?.id ?? null, points, () => void reload());
 
   if (loading) {
     return (
@@ -62,6 +65,9 @@ export default function TripDetailScreen() {
             <Text style={styles.message}>Výlet nemá zaznamenanou trasu.</Text>
           )}
           <TripSummary trip={trip} pointCount={pointCount} />
+          <Pressable style={styles.button} onPress={photo.choose} accessibilityRole="button">
+            <Text style={styles.buttonText}>Přidat fotku</Text>
+          </Pressable>
           <Pressable
             style={styles.button}
             onPress={() => setEditing(true)}
@@ -71,6 +77,14 @@ export default function TripDetailScreen() {
           </Pressable>
           <DeleteTripButton trip={trip} />
         </>
+      )}
+      {photo.pending && (
+        <PhotoCaptionModal
+          imageUri={photo.pending.uri}
+          saving={photo.saving}
+          onSave={photo.save}
+          onCancel={photo.cancel}
+        />
       )}
     </ScrollView>
   );

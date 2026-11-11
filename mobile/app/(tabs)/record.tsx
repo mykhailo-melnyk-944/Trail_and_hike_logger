@@ -1,6 +1,8 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { LiveRouteMap } from '@/features/map/components/LiveRouteMap';
+import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
+import { useAddPhoto } from '@/features/photos/useAddPhoto';
 import { PermissionPrompt } from '@/features/tracking/components/PermissionPrompt';
 import { RecordingStats } from '@/features/tracking/components/RecordingStats';
 import { useLocationPermission } from '@/features/tracking/useLocationPermission';
@@ -12,6 +14,7 @@ export default function RecordScreen() {
   const recording = useRecording();
   const permission = useLocationPermission(recording.startOrResume);
   const busy = recording.busy || permission.busy;
+  const photo = useAddPhoto(recording.tripId, recording.routePoints);
 
   if (permission.step) {
     return <PermissionPrompt step={permission.step} permission={permission} />;
@@ -64,9 +67,20 @@ export default function RecordScreen() {
           )}
         </View>
         <View style={styles.action}>
+          <Button title="Fotka" variant="secondary" onPress={photo.choose} disabled={busy} />
+        </View>
+        <View style={styles.action}>
           <Button title="Stop" variant="danger" onPress={recording.stop} disabled={busy} />
         </View>
       </View>
+      {photo.pending && (
+        <PhotoCaptionModal
+          imageUri={photo.pending.uri}
+          saving={photo.saving}
+          onSave={photo.save}
+          onCancel={photo.cancel}
+        />
+      )}
     </View>
   );
 }

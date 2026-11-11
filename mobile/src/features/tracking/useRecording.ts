@@ -151,6 +151,7 @@ export function useRecording() {
       altitude: lastPoint?.altitude ?? null,
     },
     routePoints,
+    tripId: recording?.trip.id ?? null,
     // No fix has arrived since Start or the last Pokračovat.
     waitingForGps:
       recording !== null &&
