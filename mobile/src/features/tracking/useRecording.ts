@@ -1,0 +1,159 @@
+import * as Location from 'expo-location';
+import { router, useFocusEffect } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useRef, useState } from 'react';
+import { Alert } from 'react-native';
+
+import { getPointsAfter } from '@/shared/db/pointsRepository';
+import { type ActiveRecording, getActiveRecording } from '@/shared/db/recordingRepository';
+import { averagePace } from '@/shared/geo/pace';
+
+import { elapsedTime, emptyTrack, extendTrack, type LiveTrack } from './liveStats';
+import { pauseRecording, resumeRecording, startRecording } from './recording';
+
+const REFRESH_INTERVAL_MS = 1000;
+
+export type RecordingStatus = 'idle' | 'recording' | 'paused';
+
+type Snapshot = {
+  recording: ActiveRecording | null;
+  track: LiveTrack | null;
+  locationOn: boolean;
+  now: number;
+};
+
+function statusOf(recording: ActiveRecording | null): RecordingStatus {
+  if (!recording) {
+    return 'idle';
+  }
+  return recording.trip.status === 'recording' ? 'recording' : 'paused';
+}
+
+// State of the recording screen. The background task saves the points to the database and this hook
+// reads them every second, so the screen is right even after it was closed in the meantime.
+export function useRecording() {
+  const db = useSQLiteContext();
+  // Null until the first read from the database.
+  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  // The route read so far. A ref, because each refresh continues from the previous one.
+  const trackRef = useRef<LiveTrack | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const recording = await getActiveRecording(db);
+      let track: LiveTrack | null = null;
+      let locationOn = true;
+      if (recording) {
+        // A new recording starts from an empty route.
+        const known =
+          trackRef.current?.tripId === recording.trip.id
+            ? trackRef.current
+            : emptyTrack(recording.trip.id);
+        const after = known.lastPoint?.timestamp ?? 0;
+        track = extendTrack(known, await getPointsAfter(db, recording.trip.id, after));
+        locationOn = await Location.hasServicesEnabledAsync();
+      }
+      trackRef.current = track;
+      setSnapshot({ recording, track, locationOn, now: Date.now() });
+      setLoadError(null);
+    } catch (e) {
+      console.warn('Loading the recording failed', e);
+      setLoadError('Stav nahrávání se nepodařilo načíst.');
+    }
+  }, [db]);
+
+  // Refreshes only while the screen is shown; the recording itself doesn't need the screen.
+  useFocusEffect(
+    useCallback(() => {
+      void refresh();
+      const timer = setInterval(() => void refresh(), REFRESH_INTERVAL_MS);
+      return () => clearInterval(timer);
+    }, [refresh]),
+  );
+
+  const recording = snapshot?.recording ?? null;
+
+  // Start and Pokračovat need the same permissions, so the screen runs both through the permission
+  // flow. Errors are shown here, as useLocationPermission expects.
+  async function startOrResume() {
+    setBusy(true);
+    try {
+      if (recording?.trip.status === 'paused') {
+        await resumeRecording(db, recording.trip.id);
+      } else {
+        await startRecording(db);
+      }
+    } catch (e) {
+      console.warn('Starting the recording failed', e);
+      Alert.alert('Nahrávání se nepodařilo spustit', 'Zkuste to prosím znovu.');
+    } finally {
+      setBusy(false);
+    }
+    await refresh();
+  }
+
+  async function pause() {
+    if (!recording) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await pauseRecording(db, recording.trip.id);
+    } catch (e) {
+      console.warn('Pausing the recording failed', e);
+      Alert.alert('Nahrávání se nepodařilo pozastavit', 'Zkuste to prosím znovu.');
+    } finally {
+      setBusy(false);
+    }
+    await refresh();
+  }
+
+  // Stop is a pause plus the summary: until the trip is saved there, the recording can continue.
+  async function stop() {
+    if (!recording) {
+      return;
+    }
+    setBusy(true);
+    try {
+      if (recording.trip.status === 'recording') {
+        await pauseRecording(db, recording.trip.id);
+      }
+      router.push('/recording-summary');
+    } catch (e) {
+      console.warn('Stopping the recording failed', e);
+      Alert.alert('Nahrávání se nepodařilo zastavit', 'Zkuste to prosím znovu.');
+    } finally {
+      setBusy(false);
+    }
+    await refresh();
+  }
+
+  const status = statusOf(recording);
+  const elapsedMs = recording && snapshot ? elapsedTime(recording, snapshot.now) : 0;
+  const distanceMeters = snapshot?.track?.distanceMeters ?? 0;
+  const lastPoint = snapshot?.track?.lastPoint ?? null;
+
+  return {
+    loading: snapshot === null && loadError === null,
+    loadError,
+    status,
+    busy,
+    stats: {
+      elapsedMs,
+      distanceMeters,
+      paceSecondsPerKm: averagePace(distanceMeters, elapsedMs),
+      altitude: lastPoint?.altitude ?? null,
+    },
+    // No fix has arrived since Start or the last Pokračovat.
+    waitingForGps:
+      recording !== null &&
+      recording.resumedAt !== null &&
+      (lastPoint === null || lastPoint.timestamp < recording.resumedAt),
+    locationOff: status === 'recording' && snapshot?.locationOn === false,
+    startOrResume,
+    pause,
+    stop,
+  };
+}

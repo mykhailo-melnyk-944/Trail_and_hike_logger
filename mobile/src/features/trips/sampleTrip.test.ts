@@ -1,6 +1,6 @@
 import { initDatabase } from '@/shared/db/database';
 import { countPointsByTrip } from '@/shared/db/pointsRepository';
-import { getAllTrips } from '@/shared/db/tripsRepository';
+import { getFinishedTrips } from '@/shared/db/tripsRepository';
 
 import { createTestDb, type TestDb } from '../../../test-utils/testDb';
 import { buildSampleTrip, insertSampleTrip } from './sampleTrip';
@@ -45,7 +45,7 @@ describe('insertSampleTrip', () => {
     const second = await insertSampleTrip(db, NOW);
 
     expect(first.id).not.toBe(second.id);
-    expect(await getAllTrips(db)).toHaveLength(2);
+    expect(await getFinishedTrips(db)).toHaveLength(2);
     expect(await countPointsByTrip(db, first.id)).toBe(200);
   });
 });

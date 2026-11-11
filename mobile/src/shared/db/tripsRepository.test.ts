@@ -5,7 +5,7 @@ import { getPhotosByTrip, insertPhoto } from './photosRepository';
 import { countPointsByTrip, insertPoints } from './pointsRepository';
 import {
   deleteTripById,
-  getAllTrips,
+  getFinishedTrips,
   getTripById,
   insertTrip,
   updateTripDetails,
@@ -39,13 +39,23 @@ test('lists trips newest first', async () => {
   await insertTrip(db, makeTrip({ id: 'new', startedAt: 3000 }));
   await insertTrip(db, makeTrip({ id: 'middle', startedAt: 2000 }));
 
-  const trips = await getAllTrips(db);
+  const trips = await getFinishedTrips(db);
 
   expect(trips.map((trip) => trip.id)).toEqual(['new', 'middle', 'old']);
 });
 
 test('returns an empty list when there are no trips', async () => {
-  expect(await getAllTrips(db)).toEqual([]);
+  expect(await getFinishedTrips(db)).toEqual([]);
+});
+
+test('leaves out trips that are still being recorded', async () => {
+  await insertTrip(db, makeTrip({ id: 'done' }));
+  await insertTrip(db, makeTrip({ id: 'running', status: 'recording' }));
+  await insertTrip(db, makeTrip({ id: 'on-hold', status: 'paused' }));
+
+  const trips = await getFinishedTrips(db);
+
+  expect(trips.map((trip) => trip.id)).toEqual(['done']);
 });
 
 test('updates name, note and updatedAt of one trip only', async () => {

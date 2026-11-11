@@ -39,4 +39,10 @@ export const migrations: string[] = [
   );
   CREATE INDEX photos_trip_id ON photos (trip_id);
   `,
+
+  // Version 2: when the running part of a recording started (null while paused or finished),
+  // so the recorded time survives the app being closed.
+  `
+  ALTER TABLE trips ADD COLUMN resumed_at INTEGER;
+  `,
 ];

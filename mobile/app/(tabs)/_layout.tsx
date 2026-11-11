@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 
+import { useInterruptedRecording } from '@/features/tracking/useInterruptedRecording';
 import { colors } from '@/shared/ui/theme';
 
 type TabIconProps = {
@@ -23,6 +24,9 @@ function TabIcon({ name, focused, size }: TabIconProps) {
 }
 
 export default function TabsLayout() {
+  // The tabs are what the app shows first after it starts.
+  useInterruptedRecording();
+
   return (
     <Tabs
       screenOptions={{

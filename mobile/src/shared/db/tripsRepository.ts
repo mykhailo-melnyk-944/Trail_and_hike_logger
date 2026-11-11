@@ -2,7 +2,7 @@ import type { ActivityType, Trip, TripStatus } from '@/shared/types';
 
 import type { Db } from './database';
 
-type TripRow = {
+export type TripRow = {
   id: string;
   name: string;
   activity_type: string;
@@ -15,7 +15,7 @@ type TripRow = {
   updated_at: number;
 };
 
-function rowToTrip(row: TripRow): Trip {
+export function rowToTrip(row: TripRow): Trip {
   return {
     id: row.id,
     name: row.name,
@@ -31,9 +31,13 @@ function rowToTrip(row: TripRow): Trip {
   };
 }
 
-// Newest trip first, as the trip list shows them.
-export async function getAllTrips(db: Db): Promise<Trip[]> {
-  const rows = await db.getAllAsync<TripRow>('SELECT * FROM trips ORDER BY started_at DESC', []);
+// Newest trip first, as the trip list shows them. A trip still being recorded is left out:
+// it belongs to the recording screen until it is saved.
+export async function getFinishedTrips(db: Db): Promise<Trip[]> {
+  const rows = await db.getAllAsync<TripRow>(
+    "SELECT * FROM trips WHERE status = 'finished' ORDER BY started_at DESC",
+    [],
+  );
   return rows.map(rowToTrip);
 }
 

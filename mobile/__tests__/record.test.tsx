@@ -1,0 +1,124 @@
+import * as Location from 'expo-location';
+import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+
+import { setFreshStart } from '@/features/tracking/recovery';
+import { insertPoints } from '@/shared/db/pointsRepository';
+import { insertRecordingTrip } from '@/shared/db/recordingRepository';
+
+import { setMockDbSeed } from '../test-utils/expoSqliteMock';
+import { makePoint } from '../test-utils/fixtures';
+import { mockLocationAllowed, permission } from '../test-utils/location';
+
+const NOW = new Date(2026, 10, 1, 10, 0).getTime();
+const MINUTE = 60_000;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockLocationAllowed();
+  // The app has been running for a while, past the check for an interrupted recording.
+  setFreshStart(false);
+  // A fixed clock, so the running time on the screen is known.
+  jest.spyOn(Date, 'now').mockReturnValue(NOW);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+// Started ten minutes ago; the two points are 0.01° of latitude (1.1 km) apart.
+function seedRunningRecording() {
+  setMockDbSeed(async (db) => {
+    await insertRecordingTrip(db, {
+      id: 'rec',
+      name: 'Výlet',
+      activityType: 'hike',
+      startedAt: NOW - 10 * MINUTE,
+    });
+    await insertPoints(db, [
+      makePoint({ tripId: 'rec', latitude: 50, altitude: 400, timestamp: NOW - 9 * MINUTE }),
+      makePoint({ tripId: 'rec', latitude: 50.01, altitude: 412.4, timestamp: NOW - MINUTE }),
+    ]);
+  });
+}
+
+test('starts a recording after checking the permissions', async () => {
+  await renderRouter('./app', { initialUrl: '/record' });
+
+  await fireEvent.press(await screen.findByText('Start'));
+
+  expect(await screen.findByText('Nahrává se')).toBeOnTheScreen();
+  expect(screen.getByText('0:00:00')).toBeOnTheScreen();
+  expect(screen.getByText('Čekám na signál GPS…')).toBeOnTheScreen();
+  expect(Location.startLocationUpdatesAsync).toHaveBeenCalledTimes(1);
+});
+
+test('shows the time, distance, pace and altitude of a running recording', async () => {
+  seedRunningRecording();
+
+  await renderRouter('./app', { initialUrl: '/record' });
+
+  expect(await screen.findByText('0:10:00')).toBeOnTheScreen();
+  expect(screen.getByText('1,1 km')).toBeOnTheScreen();
+  expect(screen.getByText('9:00 min/km')).toBeOnTheScreen();
+  expect(screen.getByText('412 m')).toBeOnTheScreen();
+  expect(screen.queryByText('Čekám na signál GPS…')).toBeNull();
+});
+
+test('pauses and continues the recording', async () => {
+  seedRunningRecording();
+  jest.mocked(Location.hasStartedLocationUpdatesAsync).mockResolvedValue(true);
+  await renderRouter('./app', { initialUrl: '/record' });
+
+  await fireEvent.press(await screen.findByText('Pauza'));
+
+  expect(await screen.findByText('Pozastaveno')).toBeOnTheScreen();
+  expect(Location.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1);
+
+  await fireEvent.press(screen.getByText('Pokračovat'));
+
+  expect(await screen.findByText('Nahrává se')).toBeOnTheScreen();
+  expect(Location.startLocationUpdatesAsync).toHaveBeenCalledTimes(1);
+});
+
+test('explains the background location once, then records either way', async () => {
+  jest.mocked(Location.getBackgroundPermissionsAsync).mockResolvedValue(permission(false));
+  await renderRouter('./app', { initialUrl: '/record' });
+
+  await fireEvent.press(await screen.findByText('Start'));
+  expect(await screen.findByText('Nahrávání se zhasnutým displejem')).toBeOnTheScreen();
+  expect(Location.startLocationUpdatesAsync).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByText('Teď ne'));
+  await fireEvent.press(await screen.findByText('Pauza'));
+  await fireEvent.press(await screen.findByText('Pokračovat'));
+
+  expect(await screen.findByText('Nahrává se')).toBeOnTheScreen();
+  expect(screen.queryByText('Nahrávání se zhasnutým displejem')).toBeNull();
+  expect(Location.startLocationUpdatesAsync).toHaveBeenCalledTimes(2);
+});
+
+test('shows how to allow the location when it is denied', async () => {
+  jest
+    .mocked(Location.getForegroundPermissionsAsync)
+    .mockResolvedValue(permission(false, { canAskAgain: false }));
+  await renderRouter('./app', { initialUrl: '/record' });
+
+  await fireEvent.press(await screen.findByText('Start'));
+
+  expect(await screen.findByText('Přístup k poloze není povolený')).toBeOnTheScreen();
+  expect(screen.getByText('Otevřít nastavení')).toBeOnTheScreen();
+  expect(Location.startLocationUpdatesAsync).not.toHaveBeenCalled();
+
+  await fireEvent.press(screen.getByText('Zpět'));
+
+  expect(await screen.findByText('Start')).toBeOnTheScreen();
+});
+
+test('warns when the location is turned off during a recording', async () => {
+  seedRunningRecording();
+  jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(false);
+
+  await renderRouter('./app', { initialUrl: '/record' });
+
+  expect(await screen.findByText(/Poloha v telefonu je vypnutá/)).toBeOnTheScreen();
+});

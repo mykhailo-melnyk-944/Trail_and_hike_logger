@@ -1,0 +1,46 @@
+import { distanceBetween } from '@/shared/geo/distance';
+
+import { makePoint, makeTrip } from '../../../test-utils/fixtures';
+import { elapsedTime, emptyTrack, extendTrack } from './liveStats';
+
+const a = makePoint({ latitude: 50, timestamp: 1000 });
+const b = makePoint({ latitude: 50.001, timestamp: 5000 });
+const c = makePoint({ latitude: 50.002, timestamp: 9000 });
+
+describe('extendTrack', () => {
+  test('the first points of a route make its distance', () => {
+    const track = extendTrack(emptyTrack('trip-1'), [a, b]);
+
+    expect(track.distanceMeters).toBeCloseTo(distanceBetween(a, b), 6);
+    expect(track.lastPoint).toEqual(b);
+  });
+
+  test('new points continue from the last known one', () => {
+    const track = extendTrack(extendTrack(emptyTrack('trip-1'), [a, b]), [c]);
+
+    expect(track.distanceMeters).toBeCloseTo(distanceBetween(a, b) + distanceBetween(b, c), 6);
+    expect(track.lastPoint).toEqual(c);
+  });
+
+  test('no new points change nothing', () => {
+    const track = extendTrack(emptyTrack('trip-1'), [a]);
+
+    expect(extendTrack(track, [])).toBe(track);
+  });
+});
+
+describe('elapsedTime', () => {
+  const trip = makeTrip({ status: 'recording', durationMs: 60_000 });
+
+  test('adds the running part to the time recorded before', () => {
+    expect(elapsedTime({ trip, resumedAt: 100_000 }, 130_000)).toBe(90_000);
+  });
+
+  test('is just the recorded time while paused', () => {
+    expect(elapsedTime({ trip, resumedAt: null }, 130_000)).toBe(60_000);
+  });
+
+  test('never goes back when the clock is behind the start of the running part', () => {
+    expect(elapsedTime({ trip, resumedAt: 100_000 }, 90_000)).toBe(60_000);
+  });
+});
