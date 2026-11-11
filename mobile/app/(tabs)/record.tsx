@@ -2,7 +2,10 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { LiveRouteMap } from '@/features/map/components/LiveRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
+import { PhotoMarkers } from '@/features/photos/components/PhotoMarkers';
+import { PhotoPreviewModal } from '@/features/photos/components/PhotoPreviewModal';
 import { useAddPhoto } from '@/features/photos/useAddPhoto';
+import { useTripPhotos } from '@/features/photos/useTripPhotos';
 import { PermissionPrompt } from '@/features/tracking/components/PermissionPrompt';
 import { RecordingStats } from '@/features/tracking/components/RecordingStats';
 import { useLocationPermission } from '@/features/tracking/useLocationPermission';
@@ -14,7 +17,12 @@ export default function RecordScreen() {
   const recording = useRecording();
   const permission = useLocationPermission(recording.startOrResume);
   const busy = recording.busy || permission.busy;
-  const photo = useAddPhoto(recording.tripId, recording.routePoints);
+  const tripPhotos = useTripPhotos(recording.tripId);
+  const photo = useAddPhoto(
+    recording.tripId,
+    recording.routePoints,
+    () => void tripPhotos.reload(),
+  );
 
   if (permission.step) {
     return <PermissionPrompt step={permission.step} permission={permission} />;
@@ -57,7 +65,9 @@ export default function RecordScreen() {
         <Text style={styles.hint}>Čekám na signál GPS…</Text>
       )}
       <RecordingStats {...recording.stats} />
-      <LiveRouteMap points={recording.routePoints} />
+      <LiveRouteMap points={recording.routePoints}>
+        <PhotoMarkers photos={tripPhotos.photos} onSelect={tripPhotos.select} />
+      </LiveRouteMap>
       <View style={styles.actions}>
         <View style={styles.action}>
           {running ? (
@@ -79,6 +89,16 @@ export default function RecordScreen() {
           saving={photo.saving}
           onSave={photo.save}
           onCancel={photo.cancel}
+        />
+      )}
+      {tripPhotos.selected && (
+        <PhotoPreviewModal
+          key={tripPhotos.selected.id}
+          photo={tripPhotos.selected}
+          busy={tripPhotos.busy}
+          onSaveCaption={tripPhotos.saveCaption}
+          onDelete={tripPhotos.confirmDelete}
+          onClose={tripPhotos.close}
         />
       )}
     </View>

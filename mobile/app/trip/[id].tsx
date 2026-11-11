@@ -4,7 +4,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 
 import { TripRouteMap } from '@/features/map/components/TripRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
+import { PhotoMarkers } from '@/features/photos/components/PhotoMarkers';
+import { PhotoPreviewModal } from '@/features/photos/components/PhotoPreviewModal';
+import { PhotoStrip } from '@/features/photos/components/PhotoStrip';
 import { useAddPhoto } from '@/features/photos/useAddPhoto';
+import { useTripPhotos } from '@/features/photos/useTripPhotos';
 import { DeleteTripButton } from '@/features/trips/components/DeleteTripButton';
 import { TripForm } from '@/features/trips/components/TripForm';
 import { TripSummary } from '@/features/trips/components/TripSummary';
@@ -15,7 +19,8 @@ export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trip, points, pointCount, loading, error, reload } = useTrip(id);
   const [editing, setEditing] = useState(false);
-  const photo = useAddPhoto(trip?.id ?? null, points, () => void reload());
+  const tripPhotos = useTripPhotos(id);
+  const photo = useAddPhoto(trip?.id ?? null, points, () => void tripPhotos.reload());
 
   if (loading) {
     return (
@@ -59,12 +64,15 @@ export default function TripDetailScreen() {
         <>
           {points.length > 0 ? (
             <View style={styles.map}>
-              <TripRouteMap points={points} />
+              <TripRouteMap points={points}>
+                <PhotoMarkers photos={tripPhotos.photos} onSelect={tripPhotos.select} />
+              </TripRouteMap>
             </View>
           ) : (
             <Text style={styles.message}>Výlet nemá zaznamenanou trasu.</Text>
           )}
           <TripSummary trip={trip} pointCount={pointCount} />
+          <PhotoStrip photos={tripPhotos.photos} onSelect={tripPhotos.select} />
           <Pressable style={styles.button} onPress={photo.choose} accessibilityRole="button">
             <Text style={styles.buttonText}>Přidat fotku</Text>
           </Pressable>
@@ -84,6 +92,16 @@ export default function TripDetailScreen() {
           saving={photo.saving}
           onSave={photo.save}
           onCancel={photo.cancel}
+        />
+      )}
+      {tripPhotos.selected && (
+        <PhotoPreviewModal
+          key={tripPhotos.selected.id}
+          photo={tripPhotos.selected}
+          busy={tripPhotos.busy}
+          onSaveCaption={tripPhotos.saveCaption}
+          onDelete={tripPhotos.confirmDelete}
+          onClose={tripPhotos.close}
         />
       )}
     </ScrollView>
