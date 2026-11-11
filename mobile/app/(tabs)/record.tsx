@@ -1,5 +1,6 @@
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { LiveRouteMap } from '@/features/map/components/LiveRouteMap';
 import { PermissionPrompt } from '@/features/tracking/components/PermissionPrompt';
 import { RecordingStats } from '@/features/tracking/components/RecordingStats';
 import { useLocationPermission } from '@/features/tracking/useLocationPermission';
@@ -53,12 +54,19 @@ export default function RecordScreen() {
         <Text style={styles.hint}>Čekám na signál GPS…</Text>
       )}
       <RecordingStats {...recording.stats} />
-      {running ? (
-        <Button title="Pauza" variant="secondary" onPress={recording.pause} disabled={busy} />
-      ) : (
-        <Button title="Pokračovat" onPress={permission.check} disabled={busy} />
-      )}
-      <Button title="Stop" variant="danger" onPress={recording.stop} disabled={busy} />
+      <LiveRouteMap points={recording.routePoints} />
+      <View style={styles.actions}>
+        <View style={styles.action}>
+          {running ? (
+            <Button title="Pauza" variant="secondary" onPress={recording.pause} disabled={busy} />
+          ) : (
+            <Button title="Pokračovat" onPress={permission.check} disabled={busy} />
+          )}
+        </View>
+        <View style={styles.action}>
+          <Button title="Stop" variant="danger" onPress={recording.stop} disabled={busy} />
+        </View>
+      </View>
     </View>
   );
 }
@@ -93,6 +101,14 @@ const styles = StyleSheet.create({
   },
   statusPaused: {
     color: colors.textMuted,
+  },
+  // Side by side, so the map gets the height of one more button.
+  actions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  action: {
+    flex: 1,
   },
   hint: {
     ...typography.body,
