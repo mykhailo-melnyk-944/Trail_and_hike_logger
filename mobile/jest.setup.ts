@@ -31,6 +31,8 @@ jest.mock('expo-task-manager', () => ({
   defineTask: jest.fn(),
 }));
 
+jest.mock('@maplibre/maplibre-react-native', () => require('./test-utils/maplibreMock'));
+
 // expo-crypto's randomUUID is native; Node's built-in one gives the same kind of v4 UUID.
 jest.mock('expo-crypto', () => ({
   randomUUID: () => require('node:crypto').randomUUID(),

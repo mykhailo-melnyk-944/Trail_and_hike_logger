@@ -39,7 +39,8 @@
           "isAndroidForegroundServiceEnabled": true,
           "androidForegroundServiceIcon": "./assets/android-icon-monochrome.png"
         }
-      ]
+      ],
+      "@maplibre/maplibre-react-native"
     ],
     "extra": {
       "eas": {
