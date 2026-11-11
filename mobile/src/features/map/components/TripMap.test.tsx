@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { makePoint } from '../../../../test-utils/fixtures';
 import { RouteLine } from './RouteLine';
+import { initialRouteView } from './TripRouteMap';
 import { TripMap } from './TripMap';
 
 function regionEvent(userInteraction: boolean) {
@@ -40,7 +42,48 @@ describe('TripMap', () => {
   });
 });
 
+describe('initialRouteView', () => {
+  test('is undefined without a route', () => {
+    expect(initialRouteView([])).toBeUndefined();
+  });
+
+  test('centers on a route that is a single spot', () => {
+    const spot = makePoint({ latitude: 50, longitude: 14 });
+
+    expect(initialRouteView([spot, { ...spot, timestamp: spot.timestamp + 1 }])).toEqual({
+      center: [14, 50],
+      zoom: 16,
+    });
+  });
+
+  test('fits the bounds of the route with padding', () => {
+    const view = initialRouteView([
+      makePoint({ latitude: 50, longitude: 14 }),
+      makePoint({ latitude: 50.1, longitude: 14.2 }),
+    ]);
+
+    expect(view).toEqual({
+      bounds: [14, 50, 14.2, 50.1],
+      padding: { top: 48, right: 48, bottom: 48, left: 48 },
+    });
+  });
+});
+
 describe('RouteLine', () => {
+  test('simplifies a long straight route before drawing it', async () => {
+    const points = Array.from({ length: 500 }, (_, i) => ({
+      latitude: 50 + i * 0.0001,
+      longitude: 14,
+    }));
+
+    await render(<RouteLine points={points} />);
+
+    expect(screen.getByTestId('geojson-source').props.data.geometry.coordinates).toEqual([
+      [14, 50],
+      [14, points[499].latitude],
+    ]);
+  });
+
   test('draws nothing for a single point', async () => {
     await render(<RouteLine points={[{ latitude: 50, longitude: 14 }]} />);
 

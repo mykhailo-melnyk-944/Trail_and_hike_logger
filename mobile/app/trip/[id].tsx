@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { TripRouteMap } from '@/features/map/components/TripRouteMap';
 import { DeleteTripButton } from '@/features/trips/components/DeleteTripButton';
 import { TripForm } from '@/features/trips/components/TripForm';
 import { TripSummary } from '@/features/trips/components/TripSummary';
@@ -10,7 +11,7 @@ import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { trip, pointCount, loading, error, reload } = useTrip(id);
+  const { trip, points, pointCount, loading, error, reload } = useTrip(id);
   const [editing, setEditing] = useState(false);
 
   if (loading) {
@@ -53,6 +54,13 @@ export default function TripDetailScreen() {
         />
       ) : (
         <>
+          {points.length > 0 ? (
+            <View style={styles.map}>
+              <TripRouteMap points={points} />
+            </View>
+          ) : (
+            <Text style={styles.message}>Výlet nemá zaznamenanou trasu.</Text>
+          )}
           <TripSummary trip={trip} pointCount={pointCount} />
           <Pressable
             style={styles.button}
@@ -79,6 +87,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.md,
     padding: spacing.lg,
+  },
+  // A fixed height: inside a ScrollView a map has no height of its own.
+  map: {
+    height: 320,
   },
   message: {
     ...typography.body,

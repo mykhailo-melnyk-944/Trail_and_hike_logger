@@ -2,27 +2,27 @@ import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 
-import { countPointsByTrip } from '@/shared/db/pointsRepository';
+import { getPointsByTrip } from '@/shared/db/pointsRepository';
 import { getTripById } from '@/shared/db/tripsRepository';
-import type { Trip } from '@/shared/types';
+import type { TrackPoint, Trip } from '@/shared/types';
 
-// One trip for the detail screen. trip stays null both while loading and when it doesn't exist;
-// `loading` tells the two apart.
+// One trip with its route for the detail screen. trip stays null both while loading and when it
+// doesn't exist; `loading` tells the two apart.
 export function useTrip(id: string) {
   const db = useSQLiteContext();
   const [trip, setTrip] = useState<Trip | null>(null);
-  const [pointCount, setPointCount] = useState(0);
+  const [points, setPoints] = useState<TrackPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
-      const [loadedTrip, loadedPointCount] = await Promise.all([
+      const [loadedTrip, loadedPoints] = await Promise.all([
         getTripById(db, id),
-        countPointsByTrip(db, id),
+        getPointsByTrip(db, id),
       ]);
       setTrip(loadedTrip);
-      setPointCount(loadedPointCount);
+      setPoints(loadedPoints);
       setError(null);
     } catch (e) {
       console.warn('Loading trip failed', e);
@@ -39,5 +39,5 @@ export function useTrip(id: string) {
     }, [reload]),
   );
 
-  return { trip, pointCount, loading, error, reload };
+  return { trip, points, pointCount: points.length, loading, error, reload };
 }

@@ -38,6 +38,41 @@ test('shows the details of a saved trip', async () => {
   expect(screen.queryByText(/nebyl dokončen/)).toBeNull();
 });
 
+test('shows the whole route with its start and finish on the map', async () => {
+  setMockDbSeed(async (db) => {
+    await insertTrip(db, makeTrip({ id: 'trip-1' }));
+    await insertPoints(db, [
+      makePoint({ latitude: 50, longitude: 14, timestamp: 1 }),
+      makePoint({ latitude: 50.02, longitude: 14.01, timestamp: 2 }),
+      makePoint({ latitude: 50.01, longitude: 14.03, timestamp: 3 }),
+    ]);
+  });
+
+  await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+
+  await screen.findByText('Sněžka');
+  expect(screen.getByTestId('geojson-source').props.data.geometry.coordinates).toHaveLength(3);
+  expect(screen.getByTestId('camera').props.initialViewState.bounds).toEqual([
+    14, 50, 14.03, 50.02,
+  ]);
+  const markers = screen.getAllByTestId('marker');
+  expect(markers.map((marker) => [marker.props.id, marker.props.lngLat])).toEqual([
+    ['start', [14, 50]],
+    ['finish', [14.03, 50.01]],
+  ]);
+});
+
+test('says so when the trip has no route', async () => {
+  setMockDbSeed(async (db) => {
+    await insertTrip(db, makeTrip({ id: 'trip-1' }));
+  });
+
+  await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+
+  expect(await screen.findByText('Výlet nemá zaznamenanou trasu.')).toBeOnTheScreen();
+  expect(screen.queryByTestId('trip-map')).toBeNull();
+});
+
 test('warns when the recording of the trip was interrupted', async () => {
   setMockDbSeed(async (db) => {
     await insertTrip(db, makeTrip({ id: 'trip-1', status: 'recording', endedAt: null }));
