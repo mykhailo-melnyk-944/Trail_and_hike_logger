@@ -40,6 +40,23 @@ export async function insertPhoto(db: Db, photo: Photo): Promise<void> {
   );
 }
 
+export async function getPhotoById(db: Db, id: string): Promise<Photo | null> {
+  const row = await db.getFirstAsync<PhotoRow>('SELECT * FROM photos WHERE id = ?', [id]);
+  return row ? rowToPhoto(row) : null;
+}
+
+export async function updatePhotoCaption(
+  db: Db,
+  id: string,
+  caption: string | null,
+): Promise<void> {
+  await db.runAsync('UPDATE photos SET caption = ? WHERE id = ?', [caption, id]);
+}
+
+export async function deletePhotoById(db: Db, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM photos WHERE id = ?', [id]);
+}
+
 export async function getPhotosByTrip(db: Db, tripId: string): Promise<Photo[]> {
   const rows = await db.getAllAsync<PhotoRow>(
     'SELECT * FROM photos WHERE trip_id = ? ORDER BY taken_at, id',

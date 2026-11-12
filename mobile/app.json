@@ -39,6 +39,15 @@
           "isAndroidForegroundServiceEnabled": true,
           "androidForegroundServiceIcon": "./assets/android-icon-monochrome.png"
         }
+      ],
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Stopa používá fotoaparát k fotkám, které se připojí k trase výletu.",
+          "photosPermission": "Stopa potřebuje přístup k fotkám, abyste je mohli připojit k trase výletu.",
+          "microphonePermission": false
+        }
       ]
     ],
     "extra": {

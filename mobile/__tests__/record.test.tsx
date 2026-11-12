@@ -64,6 +64,37 @@ test('shows the time, distance, pace and altitude of a running recording', async
   expect(screen.queryByText('Čekám na signál GPS…')).toBeNull();
 });
 
+test('draws the recorded route on a map that follows the user', async () => {
+  seedRunningRecording();
+
+  await renderRouter('./app', { initialUrl: '/record' });
+
+  await screen.findByText('0:10:00');
+  expect(screen.getByTestId('geojson-source').props.data.geometry.coordinates).toEqual([
+    [15.7399, 50],
+    [15.7399, 50.01],
+  ]);
+  expect(screen.getByTestId('user-location')).toBeOnTheScreen();
+  expect(screen.getByTestId('camera').props.trackUserLocation).toBe('default');
+});
+
+test('stops following when the map is moved and Vycentrovat follows again', async () => {
+  seedRunningRecording();
+  await renderRouter('./app', { initialUrl: '/record' });
+  await screen.findByText('0:10:00');
+  expect(screen.queryByText('Vycentrovat')).toBeNull();
+
+  await fireEvent(screen.getByTestId('trip-map'), 'onRegionWillChange', {
+    nativeEvent: { userInteraction: true },
+  });
+
+  expect(screen.getByTestId('camera').props.trackUserLocation).toBeUndefined();
+  await fireEvent.press(screen.getByText('Vycentrovat'));
+
+  expect(screen.getByTestId('camera').props.trackUserLocation).toBe('default');
+  expect(screen.queryByText('Vycentrovat')).toBeNull();
+});
+
 test('pauses and continues the recording', async () => {
   seedRunningRecording();
   jest.mocked(Location.hasStartedLocationUpdatesAsync).mockResolvedValue(true);

@@ -22,6 +22,12 @@ describe('extendTrack', () => {
     expect(track.lastPoint).toEqual(c);
   });
 
+  test('keeps all points in order for the map', () => {
+    const track = extendTrack(extendTrack(emptyTrack('trip-1'), [a, b]), [c]);
+
+    expect(track.points).toEqual([a, b, c]);
+  });
+
   test('no new points change nothing', () => {
     const track = extendTrack(emptyTrack('trip-1'), [a]);
 

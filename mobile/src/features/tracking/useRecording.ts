@@ -7,11 +7,14 @@ import { Alert } from 'react-native';
 import { getPointsAfter } from '@/shared/db/pointsRepository';
 import { type ActiveRecording, getActiveRecording } from '@/shared/db/recordingRepository';
 import { averagePace } from '@/shared/geo/pace';
+import type { TrackPoint } from '@/shared/types';
 
 import { elapsedTime, emptyTrack, extendTrack, type LiveTrack } from './liveStats';
 import { pauseRecording, resumeRecording, startRecording } from './recording';
 
 const REFRESH_INTERVAL_MS = 1000;
+// One shared empty array, so the map doesn't redraw while there is no route yet.
+const NO_POINTS: TrackPoint[] = [];
 
 export type RecordingStatus = 'idle' | 'recording' | 'paused';
 
@@ -134,6 +137,7 @@ export function useRecording() {
   const elapsedMs = recording && snapshot ? elapsedTime(recording, snapshot.now) : 0;
   const distanceMeters = snapshot?.track?.distanceMeters ?? 0;
   const lastPoint = snapshot?.track?.lastPoint ?? null;
+  const routePoints = snapshot?.track?.points ?? NO_POINTS;
 
   return {
     loading: snapshot === null && loadError === null,
@@ -146,6 +150,8 @@ export function useRecording() {
       paceSecondsPerKm: averagePace(distanceMeters, elapsedMs),
       altitude: lastPoint?.altitude ?? null,
     },
+    routePoints,
+    tripId: recording?.trip.id ?? null,
     // No fix has arrived since Start or the last Pokračovat.
     waitingForGps:
       recording !== null &&

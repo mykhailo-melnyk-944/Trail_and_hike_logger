@@ -1,7 +1,13 @@
 import { makePhoto, makeTrip } from '../../../test-utils/fixtures';
 import { createTestDb, type TestDb } from '../../../test-utils/testDb';
 import { initDatabase } from './database';
-import { getPhotosByTrip, insertPhoto } from './photosRepository';
+import {
+  deletePhotoById,
+  getPhotoById,
+  getPhotosByTrip,
+  insertPhoto,
+  updatePhotoCaption,
+} from './photosRepository';
 import { insertTrip } from './tripsRepository';
 
 let db: TestDb;
@@ -34,4 +40,31 @@ test('returns only the photos of the given trip', async () => {
   const photos = await getPhotosByTrip(db, 'trip-2');
 
   expect(photos.map((photo) => photo.id)).toEqual(['b']);
+});
+
+test('finds a photo by its id', async () => {
+  const photo = makePhoto({ id: 'a' });
+  await insertPhoto(db, photo);
+
+  expect(await getPhotoById(db, 'a')).toEqual(photo);
+  expect(await getPhotoById(db, 'missing')).toBeNull();
+});
+
+test('changes and clears the caption', async () => {
+  await insertPhoto(db, makePhoto({ id: 'a', caption: null }));
+
+  await updatePhotoCaption(db, 'a', 'Vrchol');
+  expect((await getPhotoById(db, 'a'))?.caption).toBe('Vrchol');
+
+  await updatePhotoCaption(db, 'a', null);
+  expect((await getPhotoById(db, 'a'))?.caption).toBeNull();
+});
+
+test('deletes only the given photo', async () => {
+  await insertPhoto(db, makePhoto({ id: 'a' }));
+  await insertPhoto(db, makePhoto({ id: 'b' }));
+
+  await deletePhotoById(db, 'a');
+
+  expect((await getPhotosByTrip(db, 'trip-1')).map((photo) => photo.id)).toEqual(['b']);
 });

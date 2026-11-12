@@ -31,6 +31,15 @@ jest.mock('expo-task-manager', () => ({
   defineTask: jest.fn(),
 }));
 
+jest.mock('@maplibre/maplibre-react-native', () => require('./test-utils/maplibreMock'));
+
+// The camera and the gallery are native screens; tests set what the user "picked".
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(),
+  launchCameraAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+}));
+
 // expo-crypto's randomUUID is native; Node's built-in one gives the same kind of v4 UUID.
 jest.mock('expo-crypto', () => ({
   randomUUID: () => require('node:crypto').randomUUID(),
