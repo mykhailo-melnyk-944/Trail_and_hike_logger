@@ -52,6 +52,22 @@ test('starts a recording after checking the permissions', async () => {
   expect(Location.startLocationUpdatesAsync).toHaveBeenCalledTimes(1);
 });
 
+test('records the activity chosen before Start', async () => {
+  await renderRouter('./app', { initialUrl: '/record' });
+
+  expect(await screen.findByRole('radio', { name: 'Pěšky', checked: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByRole('radio', { name: 'Kolo' }));
+  expect(screen.getByRole('radio', { name: 'Kolo', checked: true })).toBeOnTheScreen();
+  await fireEvent.press(screen.getByText('Start'));
+
+  expect(await screen.findByText('Nahrává se')).toBeOnTheScreen();
+  expect(screen.getByText('Kolo')).toBeOnTheScreen();
+  expect(Location.startLocationUpdatesAsync).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({ distanceInterval: 10 }),
+  );
+});
+
 test('shows the time, distance, pace and altitude of a running recording', async () => {
   seedRunningRecording();
 

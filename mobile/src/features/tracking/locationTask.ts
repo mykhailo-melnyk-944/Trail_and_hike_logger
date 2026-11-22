@@ -3,26 +3,29 @@ import { openDatabaseAsync } from 'expo-sqlite';
 import * as TaskManager from 'expo-task-manager';
 
 import { DATABASE_NAME } from '@/shared/db/database';
+import type { ActivityType } from '@/shared/types';
 import { colors } from '@/shared/ui/theme';
 
+import { activityProfile } from './activityProfiles';
 import { saveLocations } from './saveLocations';
 
 export const LOCATION_TASK = 'stopa-location-updates';
 
-const LOCATION_OPTIONS: Location.LocationTaskOptions = {
-  accuracy: Location.Accuracy.High,
-  // A fix at most every 2 s and only after moving 5 m, so standing still doesn't fill
-  // the route with GPS jitter.
-  timeInterval: 2000,
-  distanceInterval: 5,
-  // A foreground service with a persistent notification: Android keeps it running with the screen
-  // off, and it may use the location even without the "all the time" permission.
-  foregroundService: {
-    notificationTitle: 'Stopa nahrává trasu',
-    notificationBody: 'Poloha se zaznamenává i se zhasnutým displejem.',
-    notificationColor: colors.primary,
-  },
-};
+export function locationOptions(activity: ActivityType): Location.LocationTaskOptions {
+  const profile = activityProfile(activity);
+  return {
+    accuracy: Location.Accuracy.High,
+    timeInterval: profile.timeIntervalMs,
+    distanceInterval: profile.distanceIntervalMeters,
+    // A foreground service with a persistent notification: Android keeps it running with the screen
+    // off, and it may use the location even without the "all the time" permission.
+    foregroundService: {
+      notificationTitle: 'Stopa nahrává trasu',
+      notificationBody: 'Poloha se zaznamenává i se zhasnutým displejem.',
+      notificationColor: colors.primary,
+    },
+  };
+}
 
 // Must run every time the JavaScript starts, which is why index.ts imports this file.
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
@@ -50,8 +53,8 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(
   },
 );
 
-export async function startLocationUpdates(): Promise<void> {
-  await Location.startLocationUpdatesAsync(LOCATION_TASK, LOCATION_OPTIONS);
+export async function startLocationUpdates(activity: ActivityType): Promise<void> {
+  await Location.startLocationUpdatesAsync(LOCATION_TASK, locationOptions(activity));
 }
 
 // Safe to call when the updates are not running.

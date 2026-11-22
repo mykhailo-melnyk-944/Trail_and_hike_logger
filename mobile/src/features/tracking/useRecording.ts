@@ -9,6 +9,7 @@ import { type ActiveRecording, getActiveRecording } from '@/shared/db/recordingR
 import { averagePace } from '@/shared/geo/pace';
 import type { TrackPoint } from '@/shared/types';
 
+import { activityProfile, type RecordedActivity } from './activityProfiles';
 import { elapsedTime, emptyTrack, extendTrack, type LiveTrack } from './liveStats';
 import { pauseRecording, resumeRecording, startRecording } from './recording';
 
@@ -40,6 +41,8 @@ export function useRecording() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Chosen before Start; a running recording keeps the activity it was started with.
+  const [activity, setActivity] = useState<RecordedActivity>('hike');
   // The route read so far. A ref, because each refresh continues from the previous one.
   const trackRef = useRef<LiveTrack | null>(null);
 
@@ -84,9 +87,9 @@ export function useRecording() {
     setBusy(true);
     try {
       if (recording?.trip.status === 'paused') {
-        await resumeRecording(db, recording.trip.id);
+        await resumeRecording(db, recording.trip);
       } else {
-        await startRecording(db);
+        await startRecording(db, activity);
       }
     } catch (e) {
       console.warn('Starting the recording failed', e);
@@ -144,6 +147,10 @@ export function useRecording() {
     loadError,
     status,
     busy,
+    activity,
+    setActivity,
+    // The activity of the running or paused recording, for the screen to show.
+    activityLabel: recording ? activityProfile(recording.trip.activityType).label : null,
     stats: {
       elapsedMs,
       distanceMeters,

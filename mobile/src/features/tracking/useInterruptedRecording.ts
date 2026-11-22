@@ -41,7 +41,7 @@ async function continueRecording(db: Db) {
   try {
     const recording = await getActiveRecording(db);
     if (recording) {
-      await resumeRecording(db, recording.trip.id);
+      await resumeRecording(db, recording.trip);
     }
   } catch (e) {
     // E.g. the location permission was taken away meanwhile; the recording screen asks for it.

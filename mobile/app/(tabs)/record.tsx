@@ -7,6 +7,7 @@ import { PhotoMarkers } from '@/features/photos/components/PhotoMarkers';
 import { PhotoPreviewModal } from '@/features/photos/components/PhotoPreviewModal';
 import { useAddPhoto } from '@/features/photos/useAddPhoto';
 import { useTripPhotos } from '@/features/photos/useTripPhotos';
+import { ActivityPicker } from '@/features/tracking/components/ActivityPicker';
 import { PermissionPrompt } from '@/features/tracking/components/PermissionPrompt';
 import { RecordingStats } from '@/features/tracking/components/RecordingStats';
 import { useLocationPermission } from '@/features/tracking/useLocationPermission';
@@ -45,6 +46,11 @@ export default function RecordScreen() {
         <Text style={styles.message}>
           Trasa se zaznamenává i se zhasnutým displejem, telefon můžete dát do kapsy.
         </Text>
+        <ActivityPicker
+          value={recording.activity}
+          onChange={recording.setActivity}
+          disabled={busy}
+        />
         <Button title="Start" onPress={permission.check} disabled={busy} />
       </View>
     );
@@ -53,9 +59,14 @@ export default function RecordScreen() {
   const running = recording.status === 'recording';
   return (
     <View style={styles.container}>
-      <Text style={[styles.status, !running && styles.statusPaused]}>
-        {running ? 'Nahrává se' : 'Pozastaveno'}
-      </Text>
+      <View style={styles.header}>
+        <Text style={[styles.status, !running && styles.statusPaused]}>
+          {running ? 'Nahrává se' : 'Pozastaveno'}
+        </Text>
+        {recording.activityLabel !== null && (
+          <Text style={styles.hint}>{recording.activityLabel}</Text>
+        )}
+      </View>
       {recording.loadError !== null && <Text style={styles.warning}>{recording.loadError}</Text>}
       {recording.locationOff && (
         <Text style={styles.warning}>
@@ -140,6 +151,11 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textMuted,
     textAlign: 'center',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
   },
   status: {
     ...typography.heading,
