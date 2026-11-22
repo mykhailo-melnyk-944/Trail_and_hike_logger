@@ -1,6 +1,7 @@
 import {
   type CameraRef,
   type LngLat,
+  type LngLatBounds,
   Map,
   type MapRef,
   type ViewStateChangeEvent,
@@ -19,13 +20,15 @@ type Props = {
   onUserMove?: () => void;
   // The camera the screen put inside the map, for moves the map content asks for.
   cameraRef?: RefObject<CameraRef | null>;
+  // The part of the map on the screen, after it loads and after each move.
+  onViewChange?: (bounds: LngLatBounds) => void;
 };
 
 type CameraMove = { center: LngLat; zoom: number };
 
 // The base map shared by the recording screen and the trip detail. The screens put the camera,
 // route and markers inside it as children.
-export function TripMap({ children, onUserMove, cameraRef }: Props) {
+export function TripMap({ children, onUserMove, cameraRef, onViewChange }: Props) {
   const [failed, setFailed] = useState(false);
   const mapRef = useRef<MapRef>(null);
   const [renderCount, setRenderCount] = useState(0);
@@ -72,7 +75,16 @@ export function TripMap({ children, onUserMove, cameraRef }: Props) {
         compass
         compassHiddenFacingNorth
         onRegionWillChange={handleRegionWillChange}
-        onDidFinishLoadingMap={() => setFailed(false)}
+        onDidFinishLoadingMap={() => {
+          setFailed(false);
+          if (onViewChange) {
+            mapRef.current
+              ?.getBounds()
+              .then(onViewChange)
+              .catch((e: unknown) => console.warn('Reading the map bounds failed', e));
+          }
+        }}
+        onRegionDidChange={(event) => onViewChange?.(event.nativeEvent.bounds)}
         // MapLibre keeps tiles it has shown in its own cache, so without internet the map still
         // works where the user has already looked. It only fails when there is nothing to show.
         onDidFailLoadingMap={() => setFailed(true)}

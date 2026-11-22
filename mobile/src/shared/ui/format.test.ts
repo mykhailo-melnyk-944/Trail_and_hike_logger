@@ -1,5 +1,6 @@
 import {
   formatAltitude,
+  formatBytes,
   formatClock,
   formatDate,
   formatDistance,
@@ -90,5 +91,15 @@ describe('formatSpeed', () => {
 
   test('shows a dash while there is no speed', () => {
     expect(formatSpeed(null)).toBe('–');
+  });
+});
+
+describe('formatBytes', () => {
+  test('shows small sizes in kB', () => {
+    expect(formatBytes(850_400)).toBe('850 kB');
+  });
+
+  test('shows larger sizes in MB with one decimal', () => {
+    expect(formatBytes(12_345_678)).toBe('12,3 MB');
   });
 });

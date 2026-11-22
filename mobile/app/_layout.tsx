@@ -38,6 +38,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="trip/[id]" options={{ title: 'Detail výletu' }} />
           <Stack.Screen name="recording-summary" options={{ title: 'Shrnutí výletu' }} />
+          <Stack.Screen name="offline-maps" options={{ title: 'Offline mapy' }} />
         </Stack>
       </SQLiteProvider>
       <StatusBar style="dark" />
