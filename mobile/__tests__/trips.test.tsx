@@ -57,3 +57,44 @@ test('the dev button inserts a sample trip into the list', async () => {
   expect(await screen.findByText('Ukázkový výlet – Petřín')).toBeOnTheScreen();
   expect(screen.getByText('6,3 km')).toBeOnTheScreen();
 });
+
+test('shows the activity of each trip and filters the list by it', async () => {
+  setMockDbSeed(async (db) => {
+    await insertTrip(db, makeTrip({ id: 'a', name: 'Sněžka', activityType: 'hike', startedAt: 3 }));
+    await insertTrip(db, makeTrip({ id: 'b', name: 'Do Brna', activityType: 'car', startedAt: 2 }));
+    await insertTrip(
+      db,
+      makeTrip({ id: 'c', name: 'Kolem Máchy', activityType: 'bike', startedAt: 1 }),
+    );
+  });
+  await renderRouter('./app', { initialUrl: '/' });
+
+  expect(await screen.findByText('Do Brna')).toBeOnTheScreen();
+  // The icon in the card and the filter chip.
+  expect(screen.getAllByLabelText('Auto')).toHaveLength(2);
+  expect(screen.getAllByLabelText('Kolo')).toHaveLength(2);
+  expect(screen.getByRole('radio', { name: 'Vše', checked: true })).toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Auto' }));
+
+  expect(screen.getByText('Do Brna')).toBeOnTheScreen();
+  expect(screen.queryByText('Sněžka')).toBeNull();
+  expect(screen.queryByText('Kolem Máchy')).toBeNull();
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Vše' }));
+
+  expect(screen.getByText('Sněžka')).toBeOnTheScreen();
+});
+
+test('says so when no trip has the chosen activity', async () => {
+  setMockDbSeed(async (db) => {
+    await insertTrip(db, makeTrip({ id: 'a', name: 'Sněžka', activityType: 'hike' }));
+  });
+  await renderRouter('./app', { initialUrl: '/' });
+  await screen.findByText('Sněžka');
+
+  await fireEvent.press(screen.getByRole('radio', { name: 'Kolo' }));
+
+  expect(screen.getByText('Žádný výlet s touto aktivitou.')).toBeOnTheScreen();
+  expect(screen.queryByText('Zatím žádné výlety')).toBeNull();
+});

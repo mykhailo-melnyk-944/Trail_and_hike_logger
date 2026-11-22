@@ -41,6 +41,11 @@ export function formatPace(secondsPerKm: number | null): string {
   return `${minutes}:${String(seconds).padStart(2, '0')} min/km`;
 }
 
+// "54 km/h" from meters per second, or a dash while there is no speed yet.
+export function formatSpeed(metersPerSecond: number | null): string {
+  return metersPerSecond === null ? '–' : `${Math.round(metersPerSecond * 3.6)} km/h`;
+}
+
 export function formatAltitude(meters: number | null): string {
   return meters === null ? '–' : `${Math.round(meters)} m`;
 }

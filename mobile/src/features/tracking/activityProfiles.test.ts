@@ -1,4 +1,9 @@
-import { ACTIVITY_PROFILES, activityProfile, RECORDED_ACTIVITIES } from './activityProfiles';
+import {
+  ACTIVITY_PROFILES,
+  activityGroup,
+  activityProfile,
+  RECORDED_ACTIVITIES,
+} from './activityProfiles';
 
 test('offers walking, cycling and driving', () => {
   expect(RECORDED_ACTIVITIES.map((type) => ACTIVITY_PROFILES[type].label)).toEqual([
@@ -22,6 +27,19 @@ test('records a car more often in time but less often in space', () => {
 
   expect(car.timeIntervalMs).toBeLessThan(hike.timeIntervalMs);
   expect(car.distanceIntervalMeters).toBeGreaterThan(hike.distanceIntervalMeters);
+});
+
+test('measures a car in km/h and the rest in min/km', () => {
+  expect(ACTIVITY_PROFILES.car.measure).toBe('speed');
+  expect(ACTIVITY_PROFILES.hike.measure).toBe('pace');
+  expect(ACTIVITY_PROFILES.bike.measure).toBe('pace');
+});
+
+test('groups older activity types with walking', () => {
+  expect(activityGroup('walk')).toBe('hike');
+  expect(activityGroup('other')).toBe('hike');
+  expect(activityGroup('bike')).toBe('bike');
+  expect(activityGroup('car')).toBe('car');
 });
 
 test('uses the profile of the activity', () => {

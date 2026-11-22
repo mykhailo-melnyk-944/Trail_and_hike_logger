@@ -30,7 +30,7 @@ test('shows the details of a saved trip', async () => {
   expect(await screen.findByText('Sněžka')).toBeOnTheScreen();
   expect(screen.getByText('28. 10. 2026')).toBeOnTheScreen();
   expect(screen.getByText('9:05 – 13:40')).toBeOnTheScreen();
-  expect(screen.getByText('Turistika')).toBeOnTheScreen();
+  expect(screen.getByText('Pěšky')).toBeOnTheScreen();
   expect(screen.getByText('12,3 km')).toBeOnTheScreen();
   expect(screen.getByText('4 h 10 min')).toBeOnTheScreen();
   expect(screen.getByText('2')).toBeOnTheScreen();
@@ -180,4 +180,29 @@ describe('deleting', () => {
     );
     expect(screen.getByText('Sněžka')).toBeOnTheScreen();
   });
+});
+
+test('shows the average and the highest speed of a car trip instead of the pace', async () => {
+  setMockDbSeed(async (db) => {
+    await insertTrip(
+      db,
+      makeTrip({
+        id: 'trip-1',
+        activityType: 'car',
+        distanceMeters: 54_000,
+        durationMs: 3_600_000,
+      }),
+    );
+    await insertPoints(db, [
+      makePoint({ speed: 25, timestamp: 1 }),
+      makePoint({ speed: 33, timestamp: 2 }),
+    ]);
+  });
+
+  await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+
+  expect(await screen.findByText('54 km/h')).toBeOnTheScreen();
+  // 33 m/s
+  expect(screen.getByText('119 km/h')).toBeOnTheScreen();
+  expect(screen.queryByText('Tempo')).toBeNull();
 });

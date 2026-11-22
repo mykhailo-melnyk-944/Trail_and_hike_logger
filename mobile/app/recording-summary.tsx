@@ -7,8 +7,18 @@ import { Button } from '@/shared/ui/Button';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 export default function RecordingSummaryScreen() {
-  const { loading, loadError, recorded, name, setName, nameError, busy, save, confirmDiscard } =
-    useRecordingSummary();
+  const {
+    loading,
+    loadError,
+    recorded,
+    measure,
+    name,
+    setName,
+    nameError,
+    busy,
+    save,
+    confirmDiscard,
+  } = useRecordingSummary();
   const insets = useSafeAreaInsets();
 
   if (loading) {
@@ -35,7 +45,11 @@ export default function RecordingSummaryScreen() {
       contentContainerStyle={[styles.container, { paddingBottom: spacing.md + insets.bottom }]}
       keyboardShouldPersistTaps="handled"
     >
-      <RouteSummaryCard durationMs={recorded.trip.durationMs} summary={recorded.summary} />
+      <RouteSummaryCard
+        measure={measure}
+        durationMs={recorded.trip.durationMs}
+        summary={recorded.summary}
+      />
       {recorded.summary.pointCount === 0 && (
         <Text style={styles.hint}>Záznam neobsahuje žádné body trasy.</Text>
       )}

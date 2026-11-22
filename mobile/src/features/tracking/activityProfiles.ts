@@ -6,6 +6,8 @@ export type RecordedActivity = (typeof RECORDED_ACTIVITIES)[number];
 
 export type ActivityProfile = {
   label: string;
+  // Min/km suits moving on foot or by bike; in a car people think in km/h.
+  measure: 'pace' | 'speed';
   // The GPS gives a fix at most this often...
   timeIntervalMs: number;
   // ...and only after moving at least this far, so standing still doesn't fill the route with jitter.
@@ -18,14 +20,36 @@ const KMH = 1000 / 3600;
 
 export const ACTIVITY_PROFILES: Record<RecordedActivity, ActivityProfile> = {
   // Running downhill stays under 30 km/h; a GPS jump of 30 m in 2 s is already faster.
-  hike: { label: 'Pěšky', timeIntervalMs: 2000, distanceIntervalMeters: 5, maxSpeedMps: 30 * KMH },
+  hike: {
+    label: 'Pěšky',
+    measure: 'pace',
+    timeIntervalMs: 2000,
+    distanceIntervalMeters: 5,
+    maxSpeedMps: 30 * KMH,
+  },
   // Fast enough for a long descent on a road bike.
-  bike: { label: 'Kolo', timeIntervalMs: 2000, distanceIntervalMeters: 10, maxSpeedMps: 80 * KMH },
+  bike: {
+    label: 'Kolo',
+    measure: 'pace',
+    timeIntervalMs: 2000,
+    distanceIntervalMeters: 10,
+    maxSpeedMps: 80 * KMH,
+  },
   // A fix each second, so curves stay round at speed, but only every 20 m.
-  car: { label: 'Auto', timeIntervalMs: 1000, distanceIntervalMeters: 20, maxSpeedMps: 180 * KMH },
+  car: {
+    label: 'Auto',
+    measure: 'speed',
+    timeIntervalMs: 1000,
+    distanceIntervalMeters: 20,
+    maxSpeedMps: 180 * KMH,
+  },
 };
 
-// Types without their own profile (walk, run, other) move like a hike.
+// Types without their own profile (walk, run, other) come from older trips and count as on foot.
+export function activityGroup(type: ActivityType): RecordedActivity {
+  return type === 'bike' || type === 'car' ? type : 'hike';
+}
+
 export function activityProfile(type: ActivityType): ActivityProfile {
-  return type === 'bike' || type === 'car' ? ACTIVITY_PROFILES[type] : ACTIVITY_PROFILES.hike;
+  return ACTIVITY_PROFILES[activityGroup(type)];
 }

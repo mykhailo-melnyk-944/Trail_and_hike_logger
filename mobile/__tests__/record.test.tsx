@@ -80,6 +80,29 @@ test('shows the time, distance, pace and altitude of a running recording', async
   expect(screen.queryByText('Čekám na signál GPS…')).toBeNull();
 });
 
+test('shows the average and the highest speed in km/h when driving', async () => {
+  setMockDbSeed(async (db) => {
+    await insertRecordingTrip(db, {
+      id: 'rec',
+      name: 'Výlet',
+      activityType: 'car',
+      startedAt: NOW - 10 * MINUTE,
+    });
+    await insertPoints(db, [
+      makePoint({ tripId: 'rec', latitude: 50, speed: 2.5, timestamp: NOW - 9 * MINUTE }),
+      makePoint({ tripId: 'rec', latitude: 50.01, speed: 3, timestamp: NOW - MINUTE }),
+    ]);
+  });
+
+  await renderRouter('./app', { initialUrl: '/record' });
+
+  expect(await screen.findByText('Auto')).toBeOnTheScreen();
+  // 1.1 km in 10 min, and 3 m/s at most.
+  expect(screen.getByText('7 km/h')).toBeOnTheScreen();
+  expect(screen.getByText('11 km/h')).toBeOnTheScreen();
+  expect(screen.queryByText('Tempo')).toBeNull();
+});
+
 test('draws the recorded route on a map that follows the user', async () => {
   seedRunningRecording();
 

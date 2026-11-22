@@ -1,18 +1,10 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { activityIcons } from '@/features/trips/labels';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 import { ACTIVITY_PROFILES, RECORDED_ACTIVITIES, type RecordedActivity } from '../activityProfiles';
-
-type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
-
-export const ACTIVITY_ICONS: Record<RecordedActivity, IconName> = {
-  hike: 'walk',
-  bike: 'bike',
-  car: 'car',
-};
 
 type Props = {
   value: RecordedActivity;
@@ -38,7 +30,7 @@ export function ActivityPicker({ value, onChange, disabled }: Props) {
             accessibilityLabel={ACTIVITY_PROFILES[activity].label}
             accessibilityState={{ checked: selected, disabled }}
           >
-            <MaterialCommunityIcons name={ACTIVITY_ICONS[activity]} size={24} color={color} />
+            <MaterialCommunityIcons name={activityIcons[activity]} size={24} color={color} />
             <Text style={[styles.label, { color }]}>{ACTIVITY_PROFILES[activity].label}</Text>
           </Pressable>
         );

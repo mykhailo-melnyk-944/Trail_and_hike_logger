@@ -5,6 +5,7 @@ import {
   formatDistance,
   formatDuration,
   formatPace,
+  formatSpeed,
   formatTime,
 } from './format';
 
@@ -79,4 +80,15 @@ test.each([
   [new Date(2026, 9, 28, 0, 0), '0:00'],
 ])('formatTime(%s) → %s', (date, expected) => {
   expect(formatTime(date.getTime())).toBe(expected);
+});
+
+describe('formatSpeed', () => {
+  test('shows meters per second as whole km/h', () => {
+    expect(formatSpeed(15)).toBe('54 km/h');
+    expect(formatSpeed(13.9)).toBe('50 km/h');
+  });
+
+  test('shows a dash while there is no speed', () => {
+    expect(formatSpeed(null)).toBe('–');
+  });
 });

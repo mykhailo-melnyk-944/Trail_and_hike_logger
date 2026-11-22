@@ -1,11 +1,12 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { getFinishedTrips } from '@/shared/db/tripsRepository';
 import type { Trip } from '@/shared/types';
 
+import { type ActivityFilter, filterTrips } from './filterTrips';
 import { insertSampleTrip } from './sampleTrip';
 
 export function useTrips() {
@@ -14,6 +15,8 @@ export function useTrips() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<ActivityFilter>('all');
+  const visibleTrips = useMemo(() => filterTrips(trips, filter), [trips, filter]);
 
   const load = useCallback(async () => {
     try {
@@ -51,5 +54,16 @@ export function useTrips() {
     }
   }, [db, load]);
 
-  return { trips, loading, refreshing, error, refresh, addSampleTrip };
+  return {
+    // The trips matching the filter; hasTrips says whether there are any at all.
+    trips: visibleTrips,
+    hasTrips: trips.length > 0,
+    filter,
+    setFilter,
+    loading,
+    refreshing,
+    error,
+    refresh,
+    addSampleTrip,
+  };
 }

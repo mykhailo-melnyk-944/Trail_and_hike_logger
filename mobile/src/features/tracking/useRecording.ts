@@ -7,6 +7,7 @@ import { Alert } from 'react-native';
 import { getPointsAfter } from '@/shared/db/pointsRepository';
 import { type ActiveRecording, getActiveRecording } from '@/shared/db/recordingRepository';
 import { averagePace } from '@/shared/geo/pace';
+import { averageSpeed } from '@/shared/geo/speed';
 import type { TrackPoint } from '@/shared/types';
 
 import { activityProfile, type RecordedActivity } from './activityProfiles';
@@ -152,9 +153,12 @@ export function useRecording() {
     // The activity of the running or paused recording, for the screen to show.
     activityLabel: recording ? activityProfile(recording.trip.activityType).label : null,
     stats: {
+      measure: recording ? activityProfile(recording.trip.activityType).measure : 'pace',
       elapsedMs,
       distanceMeters,
       paceSecondsPerKm: averagePace(distanceMeters, elapsedMs),
+      averageSpeedMps: averageSpeed(distanceMeters, elapsedMs),
+      maxSpeedMps: snapshot?.track?.maxSpeedMps ?? null,
       altitude: lastPoint?.altitude ?? null,
     },
     routePoints,

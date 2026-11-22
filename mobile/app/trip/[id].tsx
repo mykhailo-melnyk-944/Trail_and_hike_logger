@@ -19,7 +19,7 @@ import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { trip, points, pointCount, loading, error, reload } = useTrip(id);
+  const { trip, points, pointCount, stats, loading, error, reload } = useTrip(id);
   const [editing, setEditing] = useState(false);
   const insets = useSafeAreaInsets();
   const tripPhotos = useTripPhotos(id);
@@ -44,7 +44,7 @@ export default function TripDetailScreen() {
     );
   }
 
-  if (!trip) {
+  if (!trip || !stats) {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>Výlet nebyl nalezen. Možná byl mezitím smazán.</Text>
@@ -83,7 +83,7 @@ export default function TripDetailScreen() {
           ) : (
             <Text style={styles.message}>Výlet nemá zaznamenanou trasu.</Text>
           )}
-          <TripSummary trip={trip} pointCount={pointCount} />
+          <TripSummary trip={trip} pointCount={pointCount} stats={stats} />
           <PhotoStrip photos={tripPhotos.photos} onSelect={tripPhotos.select} />
           <Pressable style={styles.button} onPress={photo.choose} accessibilityRole="button">
             <Text style={styles.buttonText}>Přidat fotku</Text>

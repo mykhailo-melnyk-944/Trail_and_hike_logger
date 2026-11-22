@@ -9,6 +9,7 @@ import { getPointsByTrip } from '@/shared/db/pointsRepository';
 import { finishTripRecording, getActiveRecording } from '@/shared/db/recordingRepository';
 import type { Trip } from '@/shared/types';
 
+import { activityProfile } from './activityProfiles';
 import { type RouteSummary, summarizeRoute } from './routeSummary';
 
 type Recorded = {
@@ -109,6 +110,7 @@ export function useRecordingSummary() {
     loading,
     loadError,
     recorded,
+    measure: recorded ? activityProfile(recorded.trip.activityType).measure : 'pace',
     name,
     setName,
     nameError,
