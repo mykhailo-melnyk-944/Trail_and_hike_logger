@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Image, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/shared/ui/Button';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
@@ -17,10 +18,23 @@ type Props = {
 // so each photo starts with an empty caption.
 export function PhotoCaptionModal({ imageUri, saving, onSave, onCancel }: Props) {
   const [caption, setCaption] = useState('');
+  const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onCancel}>
-      <View style={styles.container}>
+    // Drawn behind both system bars on every Android version; the insets keep the content clear of them.
+    <Modal
+      visible
+      animationType="slide"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onCancel}
+    >
+      <View
+        style={[
+          styles.container,
+          { paddingTop: spacing.md + insets.top, paddingBottom: spacing.md + insets.bottom },
+        ]}
+      >
         <Image source={{ uri: imageUri }} style={styles.image} resizeMode="contain" />
         <Text style={styles.label}>Poznámka k fotce</Text>
         <TextInput
