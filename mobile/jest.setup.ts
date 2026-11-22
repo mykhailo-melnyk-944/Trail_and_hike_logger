@@ -33,6 +33,8 @@ jest.mock('expo-task-manager', () => ({
 
 jest.mock('@maplibre/maplibre-react-native', () => require('./test-utils/maplibreMock'));
 
+jest.mock('react-native-webview', () => require('./test-utils/webviewMock'));
+
 // The camera and the gallery are native screens; tests set what the user "picked".
 jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(),
