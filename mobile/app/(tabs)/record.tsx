@@ -2,6 +2,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { LiveRouteMap } from '@/features/map/components/LiveRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
+import { PhotoGalleryModal } from '@/features/photos/components/PhotoGalleryModal';
 import { PhotoMarkers } from '@/features/photos/components/PhotoMarkers';
 import { PhotoPreviewModal } from '@/features/photos/components/PhotoPreviewModal';
 import { useAddPhoto } from '@/features/photos/useAddPhoto';
@@ -66,7 +67,11 @@ export default function RecordScreen() {
       )}
       <RecordingStats {...recording.stats} />
       <LiveRouteMap points={recording.routePoints}>
-        <PhotoMarkers photos={tripPhotos.photos} onSelect={tripPhotos.select} />
+        <PhotoMarkers
+          photos={tripPhotos.photos}
+          onSelect={tripPhotos.select}
+          onOpenGallery={tripPhotos.openGallery}
+        />
       </LiveRouteMap>
       <View style={styles.actions}>
         <View style={styles.action}>
@@ -89,6 +94,13 @@ export default function RecordScreen() {
           saving={photo.saving}
           onSave={photo.save}
           onCancel={photo.cancel}
+        />
+      )}
+      {tripPhotos.gallery && (
+        <PhotoGalleryModal
+          photos={tripPhotos.gallery}
+          onSelect={tripPhotos.select}
+          onClose={tripPhotos.closeGallery}
         />
       )}
       {tripPhotos.selected && (

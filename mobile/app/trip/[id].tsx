@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TripRouteMap } from '@/features/map/components/TripRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
+import { PhotoGalleryModal } from '@/features/photos/components/PhotoGalleryModal';
 import { PhotoMarkers } from '@/features/photos/components/PhotoMarkers';
 import { PhotoPreviewModal } from '@/features/photos/components/PhotoPreviewModal';
 import { PhotoStrip } from '@/features/photos/components/PhotoStrip';
@@ -72,7 +73,11 @@ export default function TripDetailScreen() {
           {points.length > 0 ? (
             <View style={styles.map}>
               <TripRouteMap points={points}>
-                <PhotoMarkers photos={tripPhotos.photos} onSelect={tripPhotos.select} />
+                <PhotoMarkers
+                  photos={tripPhotos.photos}
+                  onSelect={tripPhotos.select}
+                  onOpenGallery={tripPhotos.openGallery}
+                />
               </TripRouteMap>
             </View>
           ) : (
@@ -99,6 +104,13 @@ export default function TripDetailScreen() {
           saving={photo.saving}
           onSave={photo.save}
           onCancel={photo.cancel}
+        />
+      )}
+      {tripPhotos.gallery && (
+        <PhotoGalleryModal
+          photos={tripPhotos.gallery}
+          onSelect={tripPhotos.select}
+          onClose={tripPhotos.closeGallery}
         />
       )}
       {tripPhotos.selected && (

@@ -1,9 +1,10 @@
 import {
   Camera,
+  type CameraRef,
   type TrackUserLocationChangeEvent,
   UserLocation,
 } from '@maplibre/maplibre-react-native';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { type NativeSyntheticEvent, StyleSheet, View } from 'react-native';
 
 import type { TrackPoint } from '@/shared/types';
@@ -29,6 +30,8 @@ export function LiveRouteMap({ points, children }: Props) {
   const [following, setFollowing] = useState(true);
   // Read only when the map is created; after that the camera follows the user.
   const [start] = useState(() => points[points.length - 1] ?? null);
+  const cameraRef = useRef<CameraRef>(null);
+  const stopFollowing = useCallback(() => setFollowing(false), []);
 
   // MapLibre itself also stops following when the map is dragged.
   function handleTrackingChange(event: NativeSyntheticEvent<TrackUserLocationChangeEvent>) {
@@ -39,8 +42,9 @@ export function LiveRouteMap({ points, children }: Props) {
 
   return (
     <View style={styles.container}>
-      <TripMap onUserMove={() => setFollowing(false)}>
+      <TripMap onUserMove={stopFollowing} cameraRef={cameraRef}>
         <Camera
+          ref={cameraRef}
           initialViewState={
             start ? { center: toLngLat(start), zoom: WALKING_ZOOM } : { zoom: WALKING_ZOOM }
           }

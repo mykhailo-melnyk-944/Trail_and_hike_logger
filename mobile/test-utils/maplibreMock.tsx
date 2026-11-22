@@ -34,8 +34,38 @@ export function Camera({ ref, ...props }: CameraMockProps) {
   return <View testID="camera" {...props} />;
 }
 
-export const Map = mockComponent('map');
-export const GeoJSONSource = mockComponent('geojson-source');
+// The map draws nothing in Jest, so by default nothing is on the screen; a test sets what is.
+export const mapMethods = {
+  queryRenderedFeatures: jest.fn(() => Promise.resolve([])),
+};
+
+type MapMockProps = MockProps & { ref?: Ref<typeof mapMethods> };
+
+export function Map({ ref, children, testID, ...props }: MapMockProps) {
+  useImperativeHandle(ref, () => mapMethods);
+  return (
+    <View testID={testID ?? 'map'} {...props}>
+      {children}
+    </View>
+  );
+}
+
+export const sourceMethods = {
+  getClusterExpansionZoom: jest.fn(),
+  getClusterLeaves: jest.fn(),
+};
+
+type SourceMockProps = MockProps & { ref?: Ref<typeof sourceMethods> };
+
+export function GeoJSONSource({ ref, children, testID, ...props }: SourceMockProps) {
+  useImperativeHandle(ref, () => sourceMethods);
+  return (
+    <View testID={testID ?? 'geojson-source'} {...props}>
+      {children}
+    </View>
+  );
+}
+
 export const Layer = mockComponent('layer');
 export const UserLocation = mockComponent('user-location');
 export const Marker = mockComponent('marker');

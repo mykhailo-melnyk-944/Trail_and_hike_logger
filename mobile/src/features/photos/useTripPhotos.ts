@@ -14,6 +14,8 @@ export function useTripPhotos(tripId: string | null) {
   const db = useSQLiteContext();
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [selected, setSelected] = useState<Photo | null>(null);
+  // Photos of a cluster that zooming can't split, shown as a gallery.
+  const [gallery, setGallery] = useState<Photo[] | null>(null);
   const [busy, setBusy] = useState(false);
 
   const reload = useCallback(async () => {
@@ -80,13 +82,22 @@ export function useTripPhotos(tripId: string | null) {
     ]);
   }
 
+  // The gallery closes first, so only one window is open at a time.
+  function select(photo: Photo) {
+    setGallery(null);
+    setSelected(photo);
+  }
+
   return {
     photos,
     reload,
     selected,
+    gallery,
     busy,
-    select: setSelected,
+    select,
     close: () => setSelected(null),
+    openGallery: setGallery,
+    closeGallery: () => setGallery(null),
     saveCaption,
     confirmDelete,
   };

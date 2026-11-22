@@ -1,6 +1,11 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Camera, type InitialViewState, Marker } from '@maplibre/maplibre-react-native';
-import { type ReactNode, useMemo } from 'react';
+import {
+  Camera,
+  type CameraRef,
+  type InitialViewState,
+  Marker,
+} from '@maplibre/maplibre-react-native';
+import { type ReactNode, useMemo, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { routeBounds } from '@/shared/geo/bounds';
@@ -39,10 +44,11 @@ export function TripRouteMap({ points, children }: Props) {
   const initialViewState = useMemo(() => initialRouteView(points), [points]);
   const start = points[0];
   const finish = points[points.length - 1];
+  const cameraRef = useRef<CameraRef>(null);
 
   return (
-    <TripMap>
-      <Camera initialViewState={initialViewState} />
+    <TripMap cameraRef={cameraRef}>
+      <Camera ref={cameraRef} initialViewState={initialViewState} />
       <RouteLine points={points} />
       {start && (
         <Marker id="start" lngLat={toLngLat(start)} accessibilityLabel="Start">
