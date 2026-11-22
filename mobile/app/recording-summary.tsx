@@ -1,4 +1,5 @@
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RouteSummaryCard } from '@/features/tracking/components/RouteSummaryCard';
 import { useRecordingSummary } from '@/features/tracking/useRecordingSummary';
@@ -8,6 +9,7 @@ import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 export default function RecordingSummaryScreen() {
   const { loading, loadError, recorded, name, setName, nameError, busy, save, confirmDiscard } =
     useRecordingSummary();
+  const insets = useSafeAreaInsets();
 
   if (loading) {
     return (
@@ -28,7 +30,11 @@ export default function RecordingSummaryScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    // Keeps the buttons above the Android navigation bar (see the trip detail screen).
+    <ScrollView
+      contentContainerStyle={[styles.container, { paddingBottom: spacing.md + insets.bottom }]}
+      keyboardShouldPersistTaps="handled"
+    >
       <RouteSummaryCard durationMs={recorded.trip.durationMs} summary={recorded.summary} />
       {recorded.summary.pointCount === 0 && (
         <Text style={styles.hint}>Záznam neobsahuje žádné body trasy.</Text>

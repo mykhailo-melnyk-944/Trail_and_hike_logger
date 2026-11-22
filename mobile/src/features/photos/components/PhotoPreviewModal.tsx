@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Image, Modal, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Photo } from '@/shared/types';
 import { Button } from '@/shared/ui/Button';
@@ -19,10 +20,23 @@ type Props = {
 export function PhotoPreviewModal({ photo, busy, onSaveCaption, onDelete, onClose }: Props) {
   const [caption, setCaption] = useState(photo.caption ?? '');
   const changed = caption.trim() !== (photo.caption ?? '');
+  const insets = useSafeAreaInsets();
 
   return (
-    <Modal visible animationType="fade" onRequestClose={onClose}>
-      <View style={styles.container}>
+    // Drawn behind both system bars on every Android version; the insets keep the content clear of them.
+    <Modal
+      visible
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View
+        style={[
+          styles.container,
+          { paddingTop: spacing.md + insets.top, paddingBottom: spacing.md + insets.bottom },
+        ]}
+      >
         <Image source={{ uri: photo.uri }} style={styles.image} resizeMode="contain" />
         <Text style={styles.time}>
           {new Date(photo.takenAt).toLocaleString('cs-CZ', {
