@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TripRouteMap } from '@/features/map/components/TripRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
@@ -19,6 +20,7 @@ export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { trip, points, pointCount, loading, error, reload } = useTrip(id);
   const [editing, setEditing] = useState(false);
+  const insets = useSafeAreaInsets();
   const tripPhotos = useTripPhotos(id);
   const photo = useAddPhoto(trip?.id ?? null, points, () => void tripPhotos.reload());
 
@@ -50,7 +52,12 @@ export default function TripDetailScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    // The app draws behind the Android navigation bar (edge-to-edge), so the last button needs
+    // extra space below it: a few px with gestures, the whole bar with three buttons.
+    <ScrollView
+      contentContainerStyle={[styles.content, { paddingBottom: spacing.md + insets.bottom }]}
+      keyboardShouldPersistTaps="handled"
+    >
       {editing ? (
         <TripForm
           trip={trip}
