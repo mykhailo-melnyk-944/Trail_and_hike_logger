@@ -44,3 +44,7 @@ jest.mock('expo-image-picker', () => ({
 jest.mock('expo-crypto', () => ({
   randomUUID: () => require('node:crypto').randomUUID(),
 }));
+
+// The app checks whether the map server answers; tests never go to the network. By default the
+// server answers, a test can make it fail with jest.mocked(fetch).mockRejectedValue(...).
+global.fetch = jest.fn(() => Promise.resolve({ ok: true } as Response));

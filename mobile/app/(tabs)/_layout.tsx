@@ -2,6 +2,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 
+import { OfflineBadge } from '@/features/map/components/OfflineBadge';
 import { useInterruptedRecording } from '@/features/tracking/useInterruptedRecording';
 import { colors } from '@/shared/ui/theme';
 
@@ -33,6 +34,7 @@ export default function TabsLayout() {
         headerTintColor: colors.text,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
+        headerRight: () => <OfflineBadge />,
       }}
     >
       <Tabs.Screen
