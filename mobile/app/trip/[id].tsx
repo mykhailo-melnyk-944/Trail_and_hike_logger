@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,6 +82,15 @@ export default function TripDetailScreen() {
             </View>
           ) : (
             <Text style={styles.message}>Výlet nemá zaznamenanou trasu.</Text>
+          )}
+          {points.length > 1 && (
+            <Pressable
+              style={styles.button}
+              onPress={() => router.push({ pathname: '/trip/3d/[id]', params: { id: trip.id } })}
+              accessibilityRole="button"
+            >
+              <Text style={styles.buttonText}>Zobrazit ve 3D</Text>
+            </Pressable>
           )}
           <TripSummary trip={trip} pointCount={pointCount} stats={stats} />
           <PhotoStrip photos={tripPhotos.photos} onSelect={tripPhotos.select} />
