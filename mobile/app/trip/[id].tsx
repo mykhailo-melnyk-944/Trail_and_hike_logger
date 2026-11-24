@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ExportGpxButton } from '@/features/gpx/components/ExportGpxButton';
 import { TripRouteMap } from '@/features/map/components/TripRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
 import { PhotoMarkers } from '@/features/photos/components/PhotoMarkers';
@@ -90,6 +91,7 @@ export default function TripDetailScreen() {
           >
             <Text style={styles.buttonText}>Upravit název a poznámku</Text>
           </Pressable>
+          <ExportGpxButton trip={trip} points={points} />
           <DeleteTripButton trip={trip} />
         </>
       )}

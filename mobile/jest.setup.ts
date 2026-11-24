@@ -12,6 +12,18 @@ afterEach(() => {
   require('./test-utils/expoSqliteMock').setMockDbSeed(null);
 });
 
+// Settings are stored in expo-sqlite's key-value store; tests keep them in memory.
+jest.mock('expo-sqlite/kv-store', () => {
+  const values = new Map<string, string>();
+  return {
+    __esModule: true,
+    default: {
+      getItemSync: (key: string) => values.get(key) ?? null,
+      setItemSync: (key: string, value: string) => values.set(key, value),
+    },
+  };
+});
+
 // expo-location and expo-task-manager talk to native code. Their functions become jest.fn() and each
 // test sets the answers it needs, e.g. jest.mocked(Location.hasServicesEnabledAsync).mockResolvedValue(true).
 jest.mock('expo-location', () => ({
