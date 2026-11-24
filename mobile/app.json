@@ -48,7 +48,8 @@
           "photosPermission": "Stopa potřebuje přístup k fotkám, abyste je mohli připojit k trase výletu.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "eas": {
