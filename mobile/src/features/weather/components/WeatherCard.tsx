@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { loadShowWeather } from '@/features/settings/settings';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 import { useWeather } from '../useWeather';
@@ -10,7 +12,13 @@ type Props = {
 };
 
 export function WeatherCard({ latitude, longitude }: Props) {
-  const { weather, error } = useWeather(latitude, longitude);
+  // Read once, a change in settings shows from the next recording.
+  const [enabled] = useState(loadShowWeather);
+  const { weather, error } = useWeather(latitude, longitude, enabled);
+
+  if (!enabled) {
+    return null;
+  }
 
   let text = 'Načítám počasí…';
   if (error) {
