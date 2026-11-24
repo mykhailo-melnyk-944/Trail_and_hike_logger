@@ -10,6 +10,7 @@ import { PermissionPrompt } from '@/features/tracking/components/PermissionPromp
 import { RecordingStats } from '@/features/tracking/components/RecordingStats';
 import { useLocationPermission } from '@/features/tracking/useLocationPermission';
 import { useRecording } from '@/features/tracking/useRecording';
+import { WeatherCard } from '@/features/weather/components/WeatherCard';
 import { Button } from '@/shared/ui/Button';
 import { colors, spacing, typography } from '@/shared/ui/theme';
 
@@ -50,6 +51,8 @@ export default function RecordScreen() {
   }
 
   const running = recording.status === 'recording';
+  // Weather where the trip started.
+  const start = recording.routePoints.at(0);
   return (
     <View style={styles.container}>
       <Text style={[styles.status, !running && styles.statusPaused]}>
@@ -65,6 +68,7 @@ export default function RecordScreen() {
         <Text style={styles.hint}>Čekám na signál GPS…</Text>
       )}
       <RecordingStats {...recording.stats} />
+      {start && <WeatherCard latitude={start.latitude} longitude={start.longitude} />}
       <LiveRouteMap points={recording.routePoints}>
         <PhotoMarkers photos={tripPhotos.photos} onSelect={tripPhotos.select} />
       </LiveRouteMap>
