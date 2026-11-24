@@ -1,5 +1,3 @@
-import { activityLabels } from '@/features/trips/labels';
-
 import { makeTrip } from '../../../test-utils/fixtures';
 import { distanceByActivity, distanceByWeek, getTotals, startOfWeek } from './stats';
 
@@ -31,8 +29,17 @@ test('sums distance per activity, biggest first', () => {
     makeTrip({ activityType: 'run', distanceMeters: 4000 }),
   ];
 
-  expect(distanceByActivity(trips, activityLabels)).toEqual([
-    { label: 'Turistika', value: 8000 },
+  const labels = {
+    hike: 'Pěšky',
+    walk: 'Procházka',
+    run: 'Běh',
+    bike: 'Kolo',
+    car: 'Auto',
+    other: 'Jiné',
+  };
+
+  expect(distanceByActivity(trips, labels)).toEqual([
+    { label: 'Pěšky', value: 8000 },
     { label: 'Běh', value: 7000 },
   ]);
 });
