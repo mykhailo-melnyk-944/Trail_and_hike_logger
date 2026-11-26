@@ -1,0 +1,29 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.maphttpclient'
+version = '1.0.0'
+
+// The MapLibre and OkHttp versions @maplibre/maplibre-react-native builds with, read the way that
+// library reads them, so this module compiles against the same ones.
+def mapLibreDir = new File([
+  'node', '--print', "require.resolve('@maplibre/maplibre-react-native/package.json')"
+].execute(null, rootDir).text.trim()).parentFile
+def mapLibreProperties = new Properties()
+new File(mapLibreDir, 'android/gradle.properties').withInputStream { mapLibreProperties.load(it) }
+def mapLibre = { String name ->
+  def key = "org.maplibre.reactnative.${name}"
+  rootProject.ext.has(key) ? rootProject.ext.get(key) : mapLibreProperties.getProperty(key)
+}
+
+android {
+  namespace 'expo.modules.maphttpclient'
+}
+
+// compileOnly: the MapLibre library already brings both into the app.
+dependencies {
+  compileOnly "org.maplibre.gl:android-sdk-${mapLibre('nativeVariant')}:${mapLibre('nativeVersion')}"
+  compileOnly "com.squareup.okhttp3:okhttp:${mapLibre('okhttpVersion')}"
+}

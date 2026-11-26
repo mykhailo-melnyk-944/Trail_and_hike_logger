@@ -41,7 +41,6 @@
         }
       ],
       "@maplibre/maplibre-react-native",
-      "./plugins/withMapHttpClient",
       [
         "expo-image-picker",
         {
