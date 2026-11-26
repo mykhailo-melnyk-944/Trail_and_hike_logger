@@ -4,6 +4,8 @@ import { StatusBar } from 'expo-status-bar';
 import { Suspense } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { OfflineBadge } from '@/features/map/components/OfflineBadge';
+import { OnlineStatusProvider } from '@/features/map/useOnlineStatus';
 import { DATABASE_NAME, initDatabase } from '@/shared/db/database';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
@@ -29,16 +31,21 @@ export default function RootLayout() {
     // the error goes to Expo Router's error screen instead of a half-working app.
     <Suspense fallback={null}>
       <SQLiteProvider databaseName={DATABASE_NAME} onInit={initDatabase} useSuspense>
-        <Stack
-          screenOptions={{
-            headerTintColor: colors.text,
-            contentStyle: { backgroundColor: colors.background },
-          }}
-        >
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="trip/[id]" options={{ title: 'Detail výletu' }} />
-          <Stack.Screen name="recording-summary" options={{ title: 'Shrnutí výletu' }} />
-        </Stack>
+        <OnlineStatusProvider>
+          <Stack
+            screenOptions={{
+              headerTintColor: colors.text,
+              contentStyle: { backgroundColor: colors.background },
+              headerRight: () => <OfflineBadge />,
+            }}
+          >
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="trip/[id]" options={{ title: 'Detail výletu' }} />
+            <Stack.Screen name="trip/3d/[id]" options={{ title: 'Trasa ve 3D' }} />
+            <Stack.Screen name="recording-summary" options={{ title: 'Shrnutí výletu' }} />
+            <Stack.Screen name="offline-maps" options={{ title: 'Offline mapy' }} />
+          </Stack>
+        </OnlineStatusProvider>
       </SQLiteProvider>
       <StatusBar style="dark" />
     </Suspense>

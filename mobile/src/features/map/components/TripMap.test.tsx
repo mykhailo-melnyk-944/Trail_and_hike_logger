@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { makePoint } from '../../../../test-utils/fixtures';
+import { mapMethods } from '../../../../test-utils/maplibreMock';
 import { RouteLine } from './RouteLine';
 import { initialRouteView } from './TripRouteMap';
 import { TripMap } from './TripMap';
@@ -39,6 +40,32 @@ describe('TripMap', () => {
 
     await act(() => map.props.onDidFinishLoadingMap());
     expect(screen.queryByText(/Mapový podklad se nepodařilo načíst/)).not.toBeOnTheScreen();
+  });
+
+  test('reports the visible part once the map has loaded', async () => {
+    const onViewChange = jest.fn();
+    await render(<TripMap onViewChange={onViewChange} />);
+
+    await act(() => screen.getByTestId('trip-map').props.onDidFinishLoadingMap());
+
+    expect(onViewChange).toHaveBeenCalledWith([15.7, 50.71, 15.77, 50.75]);
+  });
+
+  test('does not report the visible part after the screen has closed', async () => {
+    let resolveBounds: (bounds: number[]) => void = () => {};
+    mapMethods.getBounds.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveBounds = resolve;
+      }) as never,
+    );
+    const onViewChange = jest.fn();
+    const { unmount } = await render(<TripMap onViewChange={onViewChange} />);
+
+    await act(() => screen.getByTestId('trip-map').props.onDidFinishLoadingMap());
+    await unmount();
+    await act(async () => resolveBounds([15.7, 50.71, 15.77, 50.75]));
+
+    expect(onViewChange).not.toHaveBeenCalled();
   });
 });
 

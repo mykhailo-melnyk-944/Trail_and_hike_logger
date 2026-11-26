@@ -3,6 +3,7 @@ import type { LocationObject } from 'expo-location';
 import { initDatabase } from '@/shared/db/database';
 import { getPointsByTrip, insertPoints } from '@/shared/db/pointsRepository';
 import { insertRecordingTrip, pauseTripRecording } from '@/shared/db/recordingRepository';
+import type { ActivityType } from '@/shared/types';
 
 import { makePoint } from '../../../test-utils/fixtures';
 import { createTestDb, type TestDb } from '../../../test-utils/testDb';
@@ -38,11 +39,11 @@ function fix(meters: number, seconds: number, accuracy: number | null = 5): Loca
   };
 }
 
-async function startRecording() {
+async function startRecording(activityType: ActivityType = 'hike') {
   await insertRecordingTrip(db, {
     id: 'rec',
     name: 'Výlet',
-    activityType: 'hike',
+    activityType,
     startedAt: START,
   });
 }
@@ -94,6 +95,19 @@ test('compares new fixes with the point saved before', async () => {
 
   const points = await getPointsByTrip(db, 'rec');
   expect(points.map((point) => point.timestamp)).toEqual([START, START + 4000]);
+});
+
+test.each([
+  ['hike', [START + 1000]],
+  ['car', [START + 1000, START + 6000]],
+] as const)('uses the speed limit of the activity (%s)', async (activity, saved) => {
+  await startRecording(activity);
+
+  // 100 m in 5 s is 72 km/h: a GPS jump on foot, normal in a car.
+  await saveLocations(db, [fix(0, 1), fix(100, 6)]);
+
+  const points = await getPointsByTrip(db, 'rec');
+  expect(points.map((point) => point.timestamp)).toEqual(saved);
 });
 
 test('ignores fixes while the recording is paused', async () => {

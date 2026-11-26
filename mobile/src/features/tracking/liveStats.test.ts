@@ -28,6 +28,18 @@ describe('extendTrack', () => {
     expect(track.points).toEqual([a, b, c]);
   });
 
+  test('keeps the highest GPS speed across refreshes', () => {
+    const slow = makePoint({ speed: 10, timestamp: 1000 });
+    const fast = makePoint({ speed: 25, timestamp: 2000 });
+    const unknown = makePoint({ speed: null, timestamp: 3000 });
+
+    const first = extendTrack(emptyTrack('trip-1'), [unknown]);
+    expect(first.maxSpeedMps).toBeNull();
+
+    const track = extendTrack(extendTrack(extendTrack(first, [slow]), [fast]), [slow]);
+    expect(track.maxSpeedMps).toBe(25);
+  });
+
   test('no new points change nothing', () => {
     const track = extendTrack(emptyTrack('trip-1'), [a]);
 

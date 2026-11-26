@@ -45,6 +45,13 @@ jest.mock('expo-task-manager', () => ({
 
 jest.mock('@maplibre/maplibre-react-native', () => require('./test-utils/maplibreMock'));
 
+jest.mock('react-native-webview', () => require('./test-utils/webviewMock'));
+
+// The native MapHttpClient module is not in tests; tests act as if it set the client.
+jest.mock('./src/features/map/offline/mapHttpClient', () => ({
+  canDownloadOffline: jest.fn(() => true),
+}));
+
 // The camera and the gallery are native screens; tests set what the user "picked".
 jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(),
@@ -56,3 +63,7 @@ jest.mock('expo-image-picker', () => ({
 jest.mock('expo-crypto', () => ({
   randomUUID: () => require('node:crypto').randomUUID(),
 }));
+
+// The app checks whether the map server answers; tests never go to the network. By default the
+// server answers, a test can make it fail with jest.mocked(fetch).mockRejectedValue(...).
+global.fetch = jest.fn(() => Promise.resolve({ ok: true } as Response));

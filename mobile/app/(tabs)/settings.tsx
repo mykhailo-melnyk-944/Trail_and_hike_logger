@@ -1,8 +1,10 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { loadShowWeather, saveShowWeather } from '@/features/settings/settings';
+import { Button } from '@/shared/ui/Button';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 export default function SettingsScreen() {
@@ -26,6 +28,7 @@ export default function SettingsScreen() {
           />
         </View>
       </View>
+      <Button title="Offline mapy" onPress={() => router.push('/offline-maps')} />
       <Text style={styles.version}>Stopa {Constants.expoConfig?.version}</Text>
     </ScrollView>
   );

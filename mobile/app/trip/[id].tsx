@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ExportGpxButton } from '@/features/gpx/components/ExportGpxButton';
 import { TripRouteMap } from '@/features/map/components/TripRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
+import { PhotoGalleryModal } from '@/features/photos/components/PhotoGalleryModal';
 import { PhotoMarkers } from '@/features/photos/components/PhotoMarkers';
 import { PhotoPreviewModal } from '@/features/photos/components/PhotoPreviewModal';
 import { PhotoStrip } from '@/features/photos/components/PhotoStrip';
@@ -19,7 +20,7 @@ import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { trip, points, pointCount, loading, error, reload } = useTrip(id);
+  const { trip, points, pointCount, stats, loading, error, reload } = useTrip(id);
   const [editing, setEditing] = useState(false);
   const insets = useSafeAreaInsets();
   const tripPhotos = useTripPhotos(id);
@@ -44,7 +45,7 @@ export default function TripDetailScreen() {
     );
   }
 
-  if (!trip) {
+  if (!trip || !stats) {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>Výlet nebyl nalezen. Možná byl mezitím smazán.</Text>
@@ -73,13 +74,26 @@ export default function TripDetailScreen() {
           {points.length > 0 ? (
             <View style={styles.map}>
               <TripRouteMap points={points}>
-                <PhotoMarkers photos={tripPhotos.photos} onSelect={tripPhotos.select} />
+                <PhotoMarkers
+                  photos={tripPhotos.photos}
+                  onSelect={tripPhotos.select}
+                  onOpenGallery={tripPhotos.openGallery}
+                />
               </TripRouteMap>
             </View>
           ) : (
             <Text style={styles.message}>Výlet nemá zaznamenanou trasu.</Text>
           )}
-          <TripSummary trip={trip} pointCount={pointCount} />
+          {points.length > 1 && (
+            <Pressable
+              style={styles.button}
+              onPress={() => router.push({ pathname: '/trip/3d/[id]', params: { id: trip.id } })}
+              accessibilityRole="button"
+            >
+              <Text style={styles.buttonText}>Zobrazit ve 3D</Text>
+            </Pressable>
+          )}
+          <TripSummary trip={trip} pointCount={pointCount} stats={stats} />
           <PhotoStrip photos={tripPhotos.photos} onSelect={tripPhotos.select} />
           <Pressable style={styles.button} onPress={photo.choose} accessibilityRole="button">
             <Text style={styles.buttonText}>Přidat fotku</Text>
@@ -101,6 +115,13 @@ export default function TripDetailScreen() {
           saving={photo.saving}
           onSave={photo.save}
           onCancel={photo.cancel}
+        />
+      )}
+      {tripPhotos.gallery && (
+        <PhotoGalleryModal
+          photos={tripPhotos.gallery}
+          onSelect={tripPhotos.select}
+          onClose={tripPhotos.closeGallery}
         />
       )}
       {tripPhotos.selected && (

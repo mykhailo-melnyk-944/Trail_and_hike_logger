@@ -6,6 +6,8 @@ import { getActiveRecording } from '@/shared/db/recordingRepository';
 import { filterPoints } from '@/shared/geo/filterPoints';
 import type { TrackPoint } from '@/shared/types';
 
+import { activityProfile } from './activityProfiles';
+
 export function toTrackPoint(tripId: string, location: LocationObject): TrackPoint {
   return {
     tripId,
@@ -32,6 +34,7 @@ export async function saveLocations(db: Db, locations: LocationObject[]): Promis
   const points = filterPoints(
     previous,
     locations.map((location) => toTrackPoint(tripId, location)),
+    activityProfile(recording.trip.activityType).maxSpeedMps,
   );
   // No transaction on purpose: each point is a valid part of the route on its own, and the screen
   // may be writing on the same connection (see recordingRepository).

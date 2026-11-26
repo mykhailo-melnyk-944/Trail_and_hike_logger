@@ -1,11 +1,13 @@
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ActivityFilterBar } from '@/features/trips/components/ActivityFilterBar';
 import { TripListItem } from '@/features/trips/components/TripListItem';
 import { useTrips } from '@/features/trips/useTrips';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 export default function TripsScreen() {
-  const { trips, loading, refreshing, error, refresh, addSampleTrip } = useTrips();
+  const { trips, hasTrips, filter, setFilter, loading, refreshing, error, refresh, addSampleTrip } =
+    useTrips();
 
   if (loading) {
     return (
@@ -35,17 +37,26 @@ export default function TripsScreen() {
       refreshing={refreshing}
       contentContainerStyle={trips.length === 0 ? styles.emptyContainer : styles.list}
       ListHeaderComponent={
-        __DEV__ ? (
-          <Pressable style={styles.devButton} onPress={addSampleTrip} accessibilityRole="button">
-            <Text style={styles.devButtonText}>Vložit ukázkový výlet (dev)</Text>
-          </Pressable>
-        ) : undefined
+        <View style={styles.header}>
+          {__DEV__ && (
+            <Pressable style={styles.devButton} onPress={addSampleTrip} accessibilityRole="button">
+              <Text style={styles.devButtonText}>Vložit ukázkový výlet (dev)</Text>
+            </Pressable>
+          )}
+          {hasTrips && <ActivityFilterBar value={filter} onChange={setFilter} />}
+        </View>
       }
       ListEmptyComponent={
-        <View style={styles.center}>
-          <Text style={styles.emptyTitle}>Zatím žádné výlety</Text>
-          <Text style={styles.message}>Nahrajte svůj první výlet na kartě Nahrávání.</Text>
-        </View>
+        hasTrips ? (
+          <View style={styles.center}>
+            <Text style={styles.message}>Žádný výlet s touto aktivitou.</Text>
+          </View>
+        ) : (
+          <View style={styles.center}>
+            <Text style={styles.emptyTitle}>Zatím žádné výlety</Text>
+            <Text style={styles.message}>Nahrajte svůj první výlet na kartě Nahrávání.</Text>
+          </View>
+        )
       }
     />
   );
@@ -60,6 +71,9 @@ const styles = StyleSheet.create({
   emptyContainer: {
     flexGrow: 1,
     padding: spacing.md,
+  },
+  header: {
+    gap: spacing.sm,
   },
   center: {
     flex: 1,

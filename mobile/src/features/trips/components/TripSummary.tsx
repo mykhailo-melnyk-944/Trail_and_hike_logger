@@ -1,17 +1,26 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { Trip } from '@/shared/types';
-import { formatDate, formatDistance, formatDuration, formatTime } from '@/shared/ui/format';
+import {
+  formatDate,
+  formatDistance,
+  formatDuration,
+  formatPace,
+  formatSpeed,
+  formatTime,
+} from '@/shared/ui/format';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 import { activityLabels } from '../labels';
+import type { TripStats } from '../tripStats';
 
 type Props = {
   trip: Trip;
   pointCount: number;
+  stats: TripStats;
 };
 
-export function TripSummary({ trip, pointCount }: Props) {
+export function TripSummary({ trip, pointCount, stats }: Props) {
   const time =
     trip.endedAt === null
       ? `od ${formatTime(trip.startedAt)}`
@@ -28,6 +37,14 @@ export function TripSummary({ trip, pointCount }: Props) {
       <Row label="Aktivita" value={activityLabels[trip.activityType]} />
       <Row label="Vzdálenost" value={formatDistance(trip.distanceMeters)} />
       <Row label="Doba" value={formatDuration(trip.durationMs)} />
+      {stats.measure === 'speed' ? (
+        <>
+          <Row label="Ø rychlost" value={formatSpeed(stats.averageSpeedMps)} />
+          <Row label="Max. rychlost" value={formatSpeed(stats.maxSpeedMps)} />
+        </>
+      ) : (
+        <Row label="Tempo" value={formatPace(stats.paceSecondsPerKm)} />
+      )}
       <Row label="Body trasy" value={String(pointCount)} />
       {trip.note !== null && (
         <View style={styles.note}>

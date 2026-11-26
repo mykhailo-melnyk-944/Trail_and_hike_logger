@@ -1,21 +1,36 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatAltitude, formatDistance, formatDuration, formatPace } from '@/shared/ui/format';
+import {
+  formatAltitude,
+  formatDistance,
+  formatDuration,
+  formatPace,
+  formatSpeed,
+} from '@/shared/ui/format';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
+import type { ActivityProfile } from '../activityProfiles';
 import type { RouteSummary } from '../routeSummary';
 
 type Props = {
+  measure: ActivityProfile['measure'];
   durationMs: number;
   summary: RouteSummary;
 };
 
-export function RouteSummaryCard({ durationMs, summary }: Props) {
+export function RouteSummaryCard({ measure, durationMs, summary }: Props) {
   return (
     <View style={styles.card}>
       <Row label="Čas" value={formatDuration(durationMs)} />
       <Row label="Vzdálenost" value={formatDistance(summary.distanceMeters)} />
-      <Row label="Tempo" value={formatPace(summary.paceSecondsPerKm)} />
+      {measure === 'speed' ? (
+        <>
+          <Row label="Ø rychlost" value={formatSpeed(summary.averageSpeedMps)} />
+          <Row label="Max. rychlost" value={formatSpeed(summary.maxSpeedMps)} />
+        </>
+      ) : (
+        <Row label="Tempo" value={formatPace(summary.paceSecondsPerKm)} />
+      )}
       <Row label="Stoupání" value={formatAltitude(summary.elevationGain)} />
       <Row label="Klesání" value={formatAltitude(summary.elevationLoss)} />
     </View>

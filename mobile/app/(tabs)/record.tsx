@@ -2,10 +2,12 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { LiveRouteMap } from '@/features/map/components/LiveRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
+import { PhotoGalleryModal } from '@/features/photos/components/PhotoGalleryModal';
 import { PhotoMarkers } from '@/features/photos/components/PhotoMarkers';
 import { PhotoPreviewModal } from '@/features/photos/components/PhotoPreviewModal';
 import { useAddPhoto } from '@/features/photos/useAddPhoto';
 import { useTripPhotos } from '@/features/photos/useTripPhotos';
+import { ActivityPicker } from '@/features/tracking/components/ActivityPicker';
 import { PermissionPrompt } from '@/features/tracking/components/PermissionPrompt';
 import { RecordingStats } from '@/features/tracking/components/RecordingStats';
 import { useLocationPermission } from '@/features/tracking/useLocationPermission';
@@ -45,6 +47,11 @@ export default function RecordScreen() {
         <Text style={styles.message}>
           Trasa se zaznamenává i se zhasnutým displejem, telefon můžete dát do kapsy.
         </Text>
+        <ActivityPicker
+          value={recording.activity}
+          onChange={recording.setActivity}
+          disabled={busy}
+        />
         <Button title="Start" onPress={permission.check} disabled={busy} />
       </View>
     );
@@ -55,9 +62,14 @@ export default function RecordScreen() {
   const start = recording.routePoints.at(0);
   return (
     <View style={styles.container}>
-      <Text style={[styles.status, !running && styles.statusPaused]}>
-        {running ? 'Nahrává se' : 'Pozastaveno'}
-      </Text>
+      <View style={styles.header}>
+        <Text style={[styles.status, !running && styles.statusPaused]}>
+          {running ? 'Nahrává se' : 'Pozastaveno'}
+        </Text>
+        {recording.activityLabel !== null && (
+          <Text style={styles.hint}>{recording.activityLabel}</Text>
+        )}
+      </View>
       {recording.loadError !== null && <Text style={styles.warning}>{recording.loadError}</Text>}
       {recording.locationOff && (
         <Text style={styles.warning}>
@@ -70,7 +82,11 @@ export default function RecordScreen() {
       <RecordingStats {...recording.stats} />
       {start && <WeatherCard latitude={start.latitude} longitude={start.longitude} />}
       <LiveRouteMap points={recording.routePoints}>
-        <PhotoMarkers photos={tripPhotos.photos} onSelect={tripPhotos.select} />
+        <PhotoMarkers
+          photos={tripPhotos.photos}
+          onSelect={tripPhotos.select}
+          onOpenGallery={tripPhotos.openGallery}
+        />
       </LiveRouteMap>
       <View style={styles.actions}>
         <View style={styles.action}>
@@ -93,6 +109,13 @@ export default function RecordScreen() {
           saving={photo.saving}
           onSave={photo.save}
           onCancel={photo.cancel}
+        />
+      )}
+      {tripPhotos.gallery && (
+        <PhotoGalleryModal
+          photos={tripPhotos.gallery}
+          onSelect={tripPhotos.select}
+          onClose={tripPhotos.closeGallery}
         />
       )}
       {tripPhotos.selected && (
@@ -132,6 +155,11 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textMuted,
     textAlign: 'center',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
   },
   status: {
     ...typography.heading,

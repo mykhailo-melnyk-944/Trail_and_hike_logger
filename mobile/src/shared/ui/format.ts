@@ -41,6 +41,19 @@ export function formatPace(secondsPerKm: number | null): string {
   return `${minutes}:${String(seconds).padStart(2, '0')} min/km`;
 }
 
+// "54 km/h" from meters per second, or a dash while there is no speed yet.
+export function formatSpeed(metersPerSecond: number | null): string {
+  return metersPerSecond === null ? '–' : `${Math.round(metersPerSecond * 3.6)} km/h`;
+}
+
+// "12,3 MB" or "850 kB" (decimal units, as phones show storage).
+export function formatBytes(bytes: number): string {
+  if (bytes < 1_000_000) {
+    return `${Math.round(bytes / 1000)} kB`;
+  }
+  return `${(bytes / 1_000_000).toFixed(1).replace('.', ',')} MB`;
+}
+
 export function formatAltitude(meters: number | null): string {
   return meters === null ? '–' : `${Math.round(meters)} m`;
 }
