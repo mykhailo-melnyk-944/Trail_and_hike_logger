@@ -11,6 +11,11 @@ import { averageSpeed } from '@/shared/geo/speed';
 import type { TrackPoint } from '@/shared/types';
 
 import { activityProfile, type RecordedActivity } from './activityProfiles';
+import {
+  confirmRecordingPaused,
+  confirmRecordingStarted,
+  confirmRecordingStopped,
+} from './haptics';
 import { elapsedTime, emptyTrack, extendTrack, type LiveTrack } from './liveStats';
 import { newestResultGate } from './newestResult';
 import { pauseRecording, resumeRecording, startRecording } from './recording';
@@ -102,6 +107,7 @@ export function useRecording() {
       } else {
         await startRecording(db, activity);
       }
+      confirmRecordingStarted();
     } catch (e) {
       console.warn('Starting the recording failed', e);
       Alert.alert('Nahrávání se nepodařilo spustit', 'Zkuste to prosím znovu.');
@@ -118,6 +124,7 @@ export function useRecording() {
     setBusy(true);
     try {
       await pauseRecording(db, recording.trip.id);
+      confirmRecordingPaused();
     } catch (e) {
       console.warn('Pausing the recording failed', e);
       Alert.alert('Nahrávání se nepodařilo pozastavit', 'Zkuste to prosím znovu.');
@@ -137,6 +144,7 @@ export function useRecording() {
       if (recording.trip.status === 'recording') {
         await pauseRecording(db, recording.trip.id);
       }
+      confirmRecordingStopped();
       router.push('/recording-summary');
     } catch (e) {
       console.warn('Stopping the recording failed', e);

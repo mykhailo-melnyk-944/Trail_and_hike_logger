@@ -1,5 +1,7 @@
+import * as Haptics from 'expo-haptics';
 import * as Location from 'expo-location';
 import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { Alert } from 'react-native';
 
 import { setFreshStart } from '@/features/tracking/recovery';
 import { insertPoints } from '@/shared/db/pointsRepository';
@@ -191,4 +193,46 @@ test('warns when the location is turned off during a recording', async () => {
   await renderRouter('./app', { initialUrl: '/record' });
 
   expect(await screen.findByText(/Poloha v telefonu je vypnutá/)).toBeOnTheScreen();
+});
+
+describe('vibration', () => {
+  test('confirms Start with a success vibration', async () => {
+    await renderRouter('./app', { initialUrl: '/record' });
+
+    await fireEvent.press(await screen.findByText('Start'));
+
+    expect(await screen.findByText('Nahrává se')).toBeOnTheScreen();
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Success,
+    );
+  });
+
+  test('confirms Pauza, Pokračovat and Stop', async () => {
+    seedRunningRecording();
+    jest.mocked(Location.hasStartedLocationUpdatesAsync).mockResolvedValue(true);
+    await renderRouter('./app', { initialUrl: '/record' });
+
+    await fireEvent.press(await screen.findByText('Pauza'));
+    expect(await screen.findByText('Pozastaveno')).toBeOnTheScreen();
+    expect(Haptics.impactAsync).toHaveBeenLastCalledWith(Haptics.ImpactFeedbackStyle.Medium);
+
+    await fireEvent.press(screen.getByText('Pokračovat'));
+    expect(await screen.findByText('Nahrává se')).toBeOnTheScreen();
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByText('Stop'));
+    expect(screen).toHavePathname('/recording-summary');
+    expect(Haptics.impactAsync).toHaveBeenLastCalledWith(Haptics.ImpactFeedbackStyle.Heavy);
+  });
+
+  test('does not vibrate when Start fails', async () => {
+    jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    jest.mocked(Location.startLocationUpdatesAsync).mockRejectedValueOnce(new Error('no GPS'));
+    await renderRouter('./app', { initialUrl: '/record' });
+
+    await fireEvent.press(await screen.findByText('Start'));
+
+    expect(Alert.alert).toHaveBeenCalledWith('Nahrávání se nepodařilo spustit', expect.any(String));
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
+  });
 });
