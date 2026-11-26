@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LiveRouteMap } from '@/features/map/components/LiveRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
@@ -8,8 +8,10 @@ import { PhotoPreviewModal } from '@/features/photos/components/PhotoPreviewModa
 import { useAddPhoto } from '@/features/photos/useAddPhoto';
 import { useTripPhotos } from '@/features/photos/useTripPhotos';
 import { ActivityPicker } from '@/features/tracking/components/ActivityPicker';
+import { BatteryWarning } from '@/features/tracking/components/BatteryWarning';
 import { PermissionPrompt } from '@/features/tracking/components/PermissionPrompt';
 import { RecordingStats } from '@/features/tracking/components/RecordingStats';
+import { useBatteryWarning } from '@/features/tracking/useBatteryWarning';
 import { useLocationPermission } from '@/features/tracking/useLocationPermission';
 import { useRecording } from '@/features/tracking/useRecording';
 import { WeatherCard } from '@/features/weather/components/WeatherCard';
@@ -20,6 +22,7 @@ export default function RecordScreen() {
   const recording = useRecording();
   const permission = useLocationPermission(recording.startOrResume);
   const busy = recording.busy || permission.busy;
+  const battery = useBatteryWarning();
   const tripPhotos = useTripPhotos(recording.tripId);
   const photo = useAddPhoto(
     recording.tripId,
@@ -41,12 +44,16 @@ export default function RecordScreen() {
 
   if (recording.status === 'idle') {
     return (
-      <View style={styles.center}>
+      // Scrolls when the battery warning and a large font don't fit on a small phone.
+      <ScrollView style={styles.screen} contentContainerStyle={styles.idle}>
         {recording.loadError !== null && <Text style={styles.warning}>{recording.loadError}</Text>}
         <Text style={styles.title}>Připraveno k nahrávání</Text>
         <Text style={styles.message}>
           Trasa se zaznamenává i se zhasnutým displejem, telefon můžete dát do kapsy.
         </Text>
+        {battery.visible && (
+          <BatteryWarning onOpenSettings={battery.openSettings} onDismiss={battery.dismiss} />
+        )}
         <ActivityPicker
           value={recording.activity}
           onChange={recording.setActivity}
@@ -61,7 +68,7 @@ export default function RecordScreen() {
             accessibilityLabel="Spustit nahrávání"
           />
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -175,6 +182,18 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.lg,
     backgroundColor: colors.background,
+  },
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  // Centered while it fits, scrolling when it doesn't.
+  idle: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
   },
   container: {
     flex: 1,
