@@ -14,12 +14,10 @@ class BatteryOptimizationModule : Module() {
 
     Function("isOptimized") {
       val context = appContext.reactContext
-      if (context == null) {
-        false
-      } else {
-        val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
-        !power.isIgnoringBatteryOptimizations(context.packageName)
-      }
+      val power = context?.getSystemService(Context.POWER_SERVICE) as? PowerManager
+      // Unknown counts as not optimized, so the app doesn't warn without a reason.
+      // (No line may start with "!" after a cast: Kotlin would read it as part of the type.)
+      context != null && power != null && !power.isIgnoringBatteryOptimizations(context.packageName)
     }
   }
 }
