@@ -37,3 +37,20 @@ describe('nearestByPosition', () => {
     expect(nearestByPosition(route, { latitude: 50.1, longitude: 14 })).toBe(route[2]);
   });
 });
+
+describe('edge cases', () => {
+  test('picks the earlier point when a time lies exactly between two', () => {
+    const points = [makePoint({ timestamp: 1000 }), makePoint({ timestamp: 3000 })];
+
+    expect(nearestByTime(points, 2000)).toBe(points[0]);
+  });
+
+  test('picks the earlier point when two points are equally far on the ground', () => {
+    const points = [
+      makePoint({ latitude: 50, longitude: 14 }),
+      makePoint({ latitude: 50, longitude: 14 }),
+    ];
+
+    expect(nearestByPosition(points, { latitude: 50.001, longitude: 14 })).toBe(points[0]);
+  });
+});

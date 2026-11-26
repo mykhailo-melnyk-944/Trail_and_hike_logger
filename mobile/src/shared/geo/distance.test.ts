@@ -64,3 +64,28 @@ describe('pathDistance', () => {
     expect(pathDistance([start, turn, start])).toBeCloseTo(2 * distanceBetween(start, turn), 6);
   });
 });
+
+describe('edge cases', () => {
+  test('takes the short way across the 180° meridian', () => {
+    // 0.2° of longitude on the equator, not almost the whole way round.
+    expect(
+      distanceBetween({ latitude: 0, longitude: 179.9 }, { latitude: 0, longitude: -179.9 }),
+    ).toBeCloseTo(22_239, -1);
+  });
+
+  test('is zero at a pole whatever the longitude', () => {
+    expect(
+      distanceBetween({ latitude: 90, longitude: 0 }, { latitude: 90, longitude: 120 }),
+    ).toBeCloseTo(0, 6);
+  });
+
+  test('measures a few centimeters without rounding them to zero', () => {
+    // 1e-7° of latitude is about 1.1 cm.
+    const meters = distanceBetween(
+      { latitude: 50, longitude: 14 },
+      { latitude: 50.0000001, longitude: 14 },
+    );
+    expect(meters).toBeGreaterThan(0.01);
+    expect(meters).toBeLessThan(0.012);
+  });
+});

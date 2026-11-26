@@ -75,3 +75,36 @@ describe('simplifyLine', () => {
     expect(pathDistance(simplified) / pathDistance(route)).toBeGreaterThan(0.99);
   });
 });
+
+describe('edge cases', () => {
+  test('keeps only the ends of a route recorded standing still', () => {
+    const spot = { latitude: 50, longitude: 14 };
+    const points = Array.from({ length: 50 }, () => ({ ...spot }));
+
+    const simplified = simplifyLine(points, 3);
+
+    expect(simplified).toEqual([points[0], points[49]]);
+    expect(simplified[0]).toBe(points[0]);
+    expect(simplified[1]).toBe(points[49]);
+  });
+
+  test('keeps every corner with a zero tolerance', () => {
+    const zigzag = [0, 1, 2, 3, 4].map((i) => ({
+      latitude: 50 + (i % 2) * STEP,
+      longitude: 14 + i * STEP,
+    }));
+
+    expect(simplifyLine(zigzag, 0)).toEqual(zigzag);
+  });
+
+  test('handles a loop that ends where it started', () => {
+    const loop = [
+      { latitude: 50, longitude: 14 },
+      { latitude: 50, longitude: 14 + 100 * STEP },
+      { latitude: 50 + 100 * STEP, longitude: 14 + 100 * STEP },
+      { latitude: 50, longitude: 14 },
+    ];
+
+    expect(simplifyLine(loop, 3)).toEqual(loop);
+  });
+});

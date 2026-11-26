@@ -24,3 +24,12 @@ describe('routeBounds', () => {
     expect(bounds).toEqual({ north: 50.3, south: 50.1, east: 14.4, west: 14.1 });
   });
 });
+
+test('works with negative coordinates on both sides of 0°', () => {
+  expect(
+    routeBounds([
+      { latitude: -1, longitude: 2 },
+      { latitude: 1, longitude: -2 },
+    ]),
+  ).toEqual({ north: 1, south: -1, east: 2, west: -2 });
+});

@@ -16,3 +16,15 @@ test('gives no pace before the minimum distance', () => {
 test('gives no pace when no time was recorded', () => {
   expect(averagePace(1000, 0)).toBeNull();
 });
+
+describe('edge cases', () => {
+  test('starts giving a pace exactly at the minimum distance', () => {
+    expect(averagePace(MIN_DISTANCE_FOR_PACE_METERS - 0.1, 60_000)).toBeNull();
+    // 50 m in 30 s is 10 minutes per kilometer.
+    expect(averagePace(MIN_DISTANCE_FOR_PACE_METERS, 30_000)).toBe(600);
+  });
+
+  test('gives no pace for a negative time, e.g. after a clock change', () => {
+    expect(averagePace(1000, -1)).toBeNull();
+  });
+});
