@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 
 import { canDownloadOffline } from '@/features/map/offline/mapHttpClient';
 
-import { mapMethods, OfflineManager } from '../test-utils/maplibreMock';
+import { OfflineManager } from '../test-utils/maplibreMock';
 
 type AlertButtons = Parameters<typeof Alert.alert>[2];
 
