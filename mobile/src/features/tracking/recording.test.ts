@@ -42,7 +42,10 @@ test('starting creates a running trip and starts location updates with a notific
   expect(Location.startLocationUpdatesAsync).toHaveBeenCalledWith(
     LOCATION_TASK,
     expect.objectContaining({
-      foregroundService: expect.objectContaining({ notificationTitle: 'Stopa nahrává trasu' }),
+      foregroundService: expect.objectContaining({
+        notificationTitle: 'Stopa nahrává trasu · Pěšky',
+        notificationBody: expect.stringContaining('Pauza a Stop jsou v aplikaci'),
+      }),
     }),
   );
 });
@@ -119,4 +122,17 @@ test('when continuing fails, the recording stays paused without extra time', asy
     status: 'paused',
     durationMs: MINUTE,
   });
+});
+
+test('the notification names the activity being recorded', async () => {
+  await startRecording(db, 'car', NOW);
+
+  expect(Location.startLocationUpdatesAsync).toHaveBeenCalledWith(
+    LOCATION_TASK,
+    expect.objectContaining({
+      foregroundService: expect.objectContaining({
+        notificationTitle: 'Stopa nahrává trasu · Auto',
+      }),
+    }),
+  );
 });

@@ -79,3 +79,49 @@ test('a failed transaction leaves no points behind', async () => {
 
   expect(await countPointsByTrip(db, 'trip-1')).toBe(0);
 });
+
+describe('edge cases', () => {
+  test('saving an empty batch does nothing', async () => {
+    await insertPoints(db, []);
+
+    expect(await countPointsByTrip(db, 'trip-1')).toBe(0);
+  });
+
+  test('a trip without points has no last point', async () => {
+    expect(await getLastPoint(db, 'trip-1')).toBeNull();
+    expect(await getPointsByTrip(db, 'trip-1')).toEqual([]);
+    expect(await getPointsAfter(db, 'trip-1', 0)).toEqual([]);
+  });
+
+  test('keeps points with the same time in the order they were saved', async () => {
+    const first = makePoint({ timestamp: 1000, latitude: 50.1 });
+    const second = makePoint({ timestamp: 1000, latitude: 50.2 });
+
+    await insertPoints(db, [first, second]);
+
+    const points = await getPointsByTrip(db, 'trip-1');
+    expect(points.map((p) => p.latitude)).toEqual([50.1, 50.2]);
+    expect((await getLastPoint(db, 'trip-1'))?.latitude).toBe(50.2);
+  });
+
+  test('a point at exactly the given time is not read again as newer', async () => {
+    await insertPoints(db, [makePoint({ timestamp: 1000 }), makePoint({ timestamp: 2000 })]);
+
+    const after = await getPointsAfter(db, 'trip-1', 2000);
+
+    expect(after).toEqual([]);
+  });
+
+  test('saves and reads back a route of 10 000 points', async () => {
+    const points = Array.from({ length: 10_000 }, (_, i) =>
+      makePoint({ timestamp: i * 2000, latitude: 50 + i * 0.00001 }),
+    );
+
+    await insertPoints(db, points);
+
+    const read = await getPointsByTrip(db, 'trip-1');
+    expect(read).toHaveLength(10_000);
+    expect(read[9_999].timestamp).toBe(9_999 * 2000);
+    expect(await countPointsByTrip(db, 'trip-1')).toBe(10_000);
+  });
+});

@@ -11,7 +11,13 @@ import { averageSpeed } from '@/shared/geo/speed';
 import type { TrackPoint } from '@/shared/types';
 
 import { activityProfile, type RecordedActivity } from './activityProfiles';
+import {
+  confirmRecordingPaused,
+  confirmRecordingStarted,
+  confirmRecordingStopped,
+} from './haptics';
 import { elapsedTime, emptyTrack, extendTrack, type LiveTrack } from './liveStats';
+import { newestResultGate } from './newestResult';
 import { pauseRecording, resumeRecording, startRecording } from './recording';
 
 const REFRESH_INTERVAL_MS = 1000;
@@ -46,8 +52,11 @@ export function useRecording() {
   const [activity, setActivity] = useState<RecordedActivity>('hike');
   // The route read so far. A ref, because each refresh continues from the previous one.
   const trackRef = useRef<LiveTrack | null>(null);
+  // A refresh can take longer than the interval, e.g. on a slow phone; a late one is dropped.
+  const [gate] = useState(newestResultGate);
 
   const refresh = useCallback(async () => {
+    const ticket = gate.start();
     try {
       const recording = await getActiveRecording(db);
       let track: LiveTrack | null = null;
@@ -62,14 +71,20 @@ export function useRecording() {
         track = extendTrack(known, await getPointsAfter(db, recording.trip.id, after));
         locationOn = await Location.hasServicesEnabledAsync();
       }
+      if (!gate.show(ticket)) {
+        return;
+      }
       trackRef.current = track;
       setSnapshot({ recording, track, locationOn, now: Date.now() });
       setLoadError(null);
     } catch (e) {
       console.warn('Loading the recording failed', e);
+      if (!gate.show(ticket)) {
+        return;
+      }
       setLoadError('Stav nahrávání se nepodařilo načíst.');
     }
-  }, [db]);
+  }, [db, gate]);
 
   // Refreshes only while the screen is shown; the recording itself doesn't need the screen.
   useFocusEffect(
@@ -92,6 +107,7 @@ export function useRecording() {
       } else {
         await startRecording(db, activity);
       }
+      confirmRecordingStarted();
     } catch (e) {
       console.warn('Starting the recording failed', e);
       Alert.alert('Nahrávání se nepodařilo spustit', 'Zkuste to prosím znovu.');
@@ -108,6 +124,7 @@ export function useRecording() {
     setBusy(true);
     try {
       await pauseRecording(db, recording.trip.id);
+      confirmRecordingPaused();
     } catch (e) {
       console.warn('Pausing the recording failed', e);
       Alert.alert('Nahrávání se nepodařilo pozastavit', 'Zkuste to prosím znovu.');
@@ -127,6 +144,7 @@ export function useRecording() {
       if (recording.trip.status === 'recording') {
         await pauseRecording(db, recording.trip.id);
       }
+      confirmRecordingStopped();
       router.push('/recording-summary');
     } catch (e) {
       console.warn('Stopping the recording failed', e);

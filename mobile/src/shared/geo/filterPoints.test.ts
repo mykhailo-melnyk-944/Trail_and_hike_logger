@@ -75,3 +75,26 @@ test('uses the speed limit it is given', () => {
   expect(filterPoints(START, [point], 20)).toEqual([point]);
   expect(filterPoints(START, [point], 5)).toEqual([]);
 });
+
+describe('edge cases', () => {
+  test('keeps a fix exactly at the accuracy limit', () => {
+    const point = pointAt(10, 5, { accuracy: MAX_ACCURACY_METERS });
+
+    expect(filterPoints(START, [point], LIMIT)).toEqual([point]);
+  });
+
+  test('keeps a move exactly at the speed limit', () => {
+    const point = pointAt(LIMIT * 10, 10);
+
+    expect(filterPoints(START, [point], LIMIT)).toEqual([point]);
+  });
+
+  test('drops a fix with the same time but another position', () => {
+    expect(filterPoints(START, [pointAt(5, 0)], LIMIT)).toEqual([]);
+  });
+
+  test('returns nothing for an empty batch', () => {
+    expect(filterPoints(START, [], LIMIT)).toEqual([]);
+    expect(filterPoints(null, [], LIMIT)).toEqual([]);
+  });
+});

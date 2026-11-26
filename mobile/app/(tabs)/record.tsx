@@ -1,4 +1,4 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LiveRouteMap } from '@/features/map/components/LiveRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
@@ -8,8 +8,10 @@ import { PhotoPreviewModal } from '@/features/photos/components/PhotoPreviewModa
 import { useAddPhoto } from '@/features/photos/useAddPhoto';
 import { useTripPhotos } from '@/features/photos/useTripPhotos';
 import { ActivityPicker } from '@/features/tracking/components/ActivityPicker';
+import { BatteryWarning } from '@/features/tracking/components/BatteryWarning';
 import { PermissionPrompt } from '@/features/tracking/components/PermissionPrompt';
 import { RecordingStats } from '@/features/tracking/components/RecordingStats';
+import { useBatteryWarning } from '@/features/tracking/useBatteryWarning';
 import { useLocationPermission } from '@/features/tracking/useLocationPermission';
 import { useRecording } from '@/features/tracking/useRecording';
 import { WeatherCard } from '@/features/weather/components/WeatherCard';
@@ -20,6 +22,7 @@ export default function RecordScreen() {
   const recording = useRecording();
   const permission = useLocationPermission(recording.startOrResume);
   const busy = recording.busy || permission.busy;
+  const battery = useBatteryWarning();
   const tripPhotos = useTripPhotos(recording.tripId);
   const photo = useAddPhoto(
     recording.tripId,
@@ -41,19 +44,31 @@ export default function RecordScreen() {
 
   if (recording.status === 'idle') {
     return (
-      <View style={styles.center}>
+      // Scrolls when the battery warning and a large font don't fit on a small phone.
+      <ScrollView style={styles.screen} contentContainerStyle={styles.idle}>
         {recording.loadError !== null && <Text style={styles.warning}>{recording.loadError}</Text>}
         <Text style={styles.title}>Připraveno k nahrávání</Text>
         <Text style={styles.message}>
           Trasa se zaznamenává i se zhasnutým displejem, telefon můžete dát do kapsy.
         </Text>
+        {battery.visible && (
+          <BatteryWarning onOpenSettings={battery.openSettings} onDismiss={battery.dismiss} />
+        )}
         <ActivityPicker
           value={recording.activity}
           onChange={recording.setActivity}
           disabled={busy}
         />
-        <Button title="Start" onPress={permission.check} disabled={busy} />
-      </View>
+        <View style={styles.start}>
+          <Button
+            title="Start"
+            size="large"
+            onPress={permission.check}
+            disabled={busy}
+            accessibilityLabel="Spustit nahrávání"
+          />
+        </View>
+      </ScrollView>
     );
   }
 
@@ -91,16 +106,43 @@ export default function RecordScreen() {
       <View style={styles.actions}>
         <View style={styles.action}>
           {running ? (
-            <Button title="Pauza" variant="secondary" onPress={recording.pause} disabled={busy} />
+            <Button
+              title="Pauza"
+              variant="secondary"
+              size="large"
+              onPress={recording.pause}
+              disabled={busy}
+              accessibilityLabel="Pozastavit nahrávání"
+            />
           ) : (
-            <Button title="Pokračovat" onPress={permission.check} disabled={busy} />
+            <Button
+              title="Pokračovat"
+              size="large"
+              onPress={permission.check}
+              disabled={busy}
+              accessibilityLabel="Pokračovat v nahrávání"
+            />
           )}
         </View>
         <View style={styles.action}>
-          <Button title="Fotka" variant="secondary" onPress={photo.choose} disabled={busy} />
+          <Button
+            title="Fotka"
+            variant="secondary"
+            size="large"
+            onPress={photo.choose}
+            disabled={busy}
+            accessibilityLabel="Přidat fotku k výletu"
+          />
         </View>
         <View style={styles.action}>
-          <Button title="Stop" variant="danger" onPress={recording.stop} disabled={busy} />
+          <Button
+            title="Stop"
+            variant="danger"
+            size="large"
+            onPress={recording.stop}
+            disabled={busy}
+            accessibilityLabel="Zastavit nahrávání"
+          />
         </View>
       </View>
       {photo.pending && (
@@ -141,6 +183,18 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     backgroundColor: colors.background,
   },
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  // Centered while it fits, scrolling when it doesn't.
+  idle: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.md,
+    padding: spacing.lg,
+  },
   container: {
     flex: 1,
     gap: spacing.md,
@@ -167,6 +221,10 @@ const styles = StyleSheet.create({
   },
   statusPaused: {
     color: colors.textMuted,
+  },
+  // Wide enough to hit without looking closely.
+  start: {
+    alignSelf: 'stretch',
   },
   // Side by side, so the map gets the height of one more button.
   actions: {

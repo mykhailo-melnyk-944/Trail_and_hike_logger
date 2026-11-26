@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   },
   warning: {
     ...typography.body,
-    color: colors.accent,
+    color: colors.warning,
   },
   row: {
     flexDirection: 'row',

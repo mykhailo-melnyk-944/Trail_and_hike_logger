@@ -23,11 +23,18 @@ export function PhotoCaptionModal({ imageUri, saving, onSave, onCancel }: Props)
   return (
     // Drawn behind both system bars on every Android version; the insets keep the content clear of them.
     <Modal
+      testID="photo-caption-modal"
       visible
       animationType="slide"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onCancel}
+      // The Android back button closes the window like Zrušit, but not while the photo is being
+      // saved: the save would go on unseen and the user could start adding another photo.
+      onRequestClose={() => {
+        if (!saving) {
+          onCancel();
+        }
+      }}
     >
       <View
         style={[

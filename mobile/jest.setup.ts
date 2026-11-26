@@ -20,6 +20,7 @@ jest.mock('expo-sqlite/kv-store', () => {
     default: {
       getItemSync: (key: string) => values.get(key) ?? null,
       setItemSync: (key: string, value: string) => values.set(key, value),
+      removeItemSync: (key: string) => values.delete(key),
     },
   };
 });
@@ -52,11 +53,21 @@ jest.mock('./src/features/map/offline/mapHttpClient', () => ({
   canDownloadOffline: jest.fn(() => true),
 }));
 
+// Vibrations are native; tests check which one was asked for.
+jest.mock('expo-haptics', () => ({
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  impactAsync: jest.fn(() => Promise.resolve()),
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+}));
+
 // The camera and the gallery are native screens; tests set what the user "picked".
 jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
+  // Null: Android didn't close the app while the camera was open.
+  getPendingResultAsync: jest.fn(() => Promise.resolve(null)),
 }));
 
 // expo-crypto's randomUUID is native; Node's built-in one gives the same kind of v4 UUID.

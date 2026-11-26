@@ -60,8 +60,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.md,
   },
+  // Body size rather than caption: the list is also read outdoors.
   meta: {
-    ...typography.caption,
+    ...typography.body,
     color: colors.textMuted,
   },
 });

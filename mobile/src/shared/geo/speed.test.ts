@@ -35,3 +35,18 @@ describe('maxSpeed', () => {
     expect(maxSpeed([makePoint({ speed: null })])).toBeNull();
   });
 });
+
+describe('edge cases', () => {
+  test('starts giving a speed exactly at the minimum distance', () => {
+    expect(averageSpeed(MIN_DISTANCE_FOR_PACE_METERS - 0.1, 10_000)).toBeNull();
+    expect(averageSpeed(MIN_DISTANCE_FOR_PACE_METERS, 10_000)).toBe(5);
+  });
+
+  test('a standing car has a highest speed of zero, not none', () => {
+    expect(maxSpeed([makePoint({ speed: 0 }), makePoint({ speed: 0 })])).toBe(0);
+  });
+
+  test('is null for no points', () => {
+    expect(maxSpeed([])).toBeNull();
+  });
+});

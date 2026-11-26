@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { getPointsByTrip } from '@/shared/db/pointsRepository';
 import { getTripById } from '@/shared/db/tripsRepository';
@@ -16,15 +16,23 @@ export function useTrip(id: string) {
   const [points, setPoints] = useState<TrackPoint[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The trip whose points are loaded. A saved route never changes, so its points (up to tens of
+  // thousands) are read once; coming back to the screen reads only the trip, which may have been
+  // renamed meanwhile, and the map isn't drawn again.
+  const pointsOf = useRef<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
+      const needPoints = pointsOf.current !== id;
       const [loadedTrip, loadedPoints] = await Promise.all([
         getTripById(db, id),
-        getPointsByTrip(db, id),
+        needPoints ? getPointsByTrip(db, id) : null,
       ]);
       setTrip(loadedTrip);
-      setPoints(loadedPoints);
+      if (loadedPoints) {
+        setPoints(loadedPoints);
+        pointsOf.current = id;
+      }
       setError(null);
     } catch (e) {
       console.warn('Loading trip failed', e);

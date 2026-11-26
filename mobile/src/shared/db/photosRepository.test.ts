@@ -68,3 +68,17 @@ test('deletes only the given photo', async () => {
 
   expect((await getPhotosByTrip(db, 'trip-1')).map((photo) => photo.id)).toEqual(['b']);
 });
+
+describe('edge cases', () => {
+  test('keeps a photo without a position or caption', async () => {
+    const photo = makePhoto({ id: 'no-gps', latitude: null, longitude: null, caption: null });
+
+    await insertPhoto(db, photo);
+
+    expect(await getPhotoById(db, 'no-gps')).toEqual(photo);
+  });
+
+  test('a trip without photos has an empty list', async () => {
+    expect(await getPhotosByTrip(db, 'trip-1')).toEqual([]);
+  });
+});
