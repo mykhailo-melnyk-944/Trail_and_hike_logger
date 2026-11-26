@@ -62,6 +62,13 @@ test('offers to save a recording that the app was closed during', async () => {
   expect(Location.stopLocationUpdatesAsync).toHaveBeenCalledTimes(1);
 });
 
+test('does not let the prompt be dismissed without an answer', async () => {
+  await renderRouter('./app', { initialUrl: '/' });
+
+  await waitFor(() => expect(alert).toHaveBeenCalled());
+  expect(alert.mock.calls[0][3]).toEqual({ cancelable: false });
+});
+
 test('continues an interrupted recording', async () => {
   await renderRouter('./app', { initialUrl: '/' });
 

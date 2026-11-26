@@ -28,6 +28,8 @@ export function useInterruptedRecording() {
               { text: 'Uložit', onPress: () => router.push('/recording-summary') },
               { text: 'Pokračovat', onPress: () => void continueRecording(db) },
             ],
+            // Android closes an alert on a tap outside it; the user has to pick one of the two.
+            { cancelable: false },
           );
         }
       } catch (e) {
