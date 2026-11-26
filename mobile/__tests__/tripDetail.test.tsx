@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
+import * as pointsRepository from '@/shared/db/pointsRepository';
 import { insertPoints } from '@/shared/db/pointsRepository';
 import { insertTrip } from '@/shared/db/tripsRepository';
 
@@ -205,4 +207,25 @@ test('shows the average and the highest speed of a car trip instead of the pace'
   // 33 m/s
   expect(screen.getByText('119 km/h')).toBeOnTheScreen();
   expect(screen.queryByText('Tempo')).toBeNull();
+});
+
+test('reads the route only once when coming back to the trip', async () => {
+  setMockDbSeed(async (db) => {
+    await insertTrip(db, makeTrip({ id: 'trip-1', name: 'Sněžka' }));
+    await insertPoints(db, [makePoint({ timestamp: 1 }), makePoint({ timestamp: 2 })]);
+  });
+  const readRoute = jest.spyOn(pointsRepository, 'getPointsByTrip');
+  await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+  expect(await screen.findByText('Sněžka')).toBeOnTheScreen();
+
+  // Away to another screen and back on the detail.
+  await act(async () => router.push('/offline-maps'));
+  expect(screen).toHavePathname('/offline-maps');
+  await act(async () => router.back());
+  expect(screen).toHavePathname('/trip/trip-1');
+
+  expect(await screen.findByText('Sněžka')).toBeOnTheScreen();
+  expect(screen.getByTestId('trip-map')).toBeOnTheScreen();
+  expect(readRoute).toHaveBeenCalledTimes(1);
+  readRoute.mockRestore();
 });
