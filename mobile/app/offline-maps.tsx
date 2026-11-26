@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TripMap } from '@/features/map/components/TripMap';
 import { OfflineAreaItem } from '@/features/map/offline/components/OfflineAreaItem';
-import { useOfflineMaps } from '@/features/map/offline/useOfflineMaps';
+import { DOWNLOADS_OFF_TEXT, useOfflineMaps } from '@/features/map/offline/useOfflineMaps';
 import { Button } from '@/shared/ui/Button';
 import { formatBytes } from '@/shared/ui/format';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
@@ -32,7 +32,8 @@ export default function OfflineMapsScreen() {
         </TripMap>
       </View>
 
-      {offline.check && (
+      {!offline.downloadsAllowed && <Text style={styles.problem}>{DOWNLOADS_OFF_TEXT}</Text>}
+      {offline.downloadsAllowed && offline.check && (
         <Text style={offline.problemText ? styles.problem : styles.hint}>
           {offline.problemText ??
             `Přibližně ${formatBytes(offline.check.estimatedBytes)} (${offline.check.tiles} dlaždic). Ve městech může být víc.`}
@@ -51,7 +52,7 @@ export default function OfflineMapsScreen() {
       <Button
         title={offline.busy ? 'Stahuje se…' : 'Stáhnout oblast'}
         onPress={() => void offline.download()}
-        disabled={offline.busy || offline.check === null || offline.problemText !== null}
+        disabled={!offline.canStart || offline.check === null || offline.problemText !== null}
       />
 
       <Text style={styles.heading}>Stažené oblasti</Text>
@@ -64,7 +65,7 @@ export default function OfflineMapsScreen() {
           <OfflineAreaItem
             key={area.id}
             area={area}
-            canResume={!offline.busy}
+            canResume={offline.canStart}
             onResume={() => void offline.resume(area)}
             onDelete={() => offline.confirmDelete(area)}
           />

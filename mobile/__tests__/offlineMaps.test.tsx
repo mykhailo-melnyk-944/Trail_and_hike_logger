@@ -1,6 +1,8 @@
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
+import { canDownloadOffline } from '@/features/map/offline/mapHttpClient';
+
 import { mapMethods, OfflineManager } from '../test-utils/maplibreMock';
 
 type AlertButtons = Parameters<typeof Alert.alert>[2];
@@ -140,4 +142,20 @@ test('lists downloaded areas and deletes one after confirming', async () => {
 
   expect(OfflineManager.deletePack).toHaveBeenCalledWith('pack-1');
   expect(await screen.findByText(/Zatím žádné/)).toBeOnTheScreen();
+});
+
+test('offers no downloads when the map HTTP client is not set', async () => {
+  jest.mocked(canDownloadOffline).mockReturnValueOnce(false);
+  OfflineManager.getPacks.mockResolvedValue([
+    fakePack('Krkonoše', status('inactive', 30)),
+  ] as never);
+  await renderRouter('./app', { initialUrl: '/offline-maps' });
+
+  expect(await screen.findByText('Krkonoše')).toBeOnTheScreen();
+  await mapLoaded();
+  expect(screen.getByText(/Stahování oblastí teď nejde/)).toBeOnTheScreen();
+  expect(screen.queryByText('Pokračovat')).not.toBeOnTheScreen();
+
+  await fireEvent.press(screen.getByText('Stáhnout oblast'));
+  expect(OfflineManager.createPack).not.toHaveBeenCalled();
 });

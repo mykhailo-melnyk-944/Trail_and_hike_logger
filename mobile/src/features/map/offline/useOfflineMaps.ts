@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 
 import { formatBytes, formatDate } from '@/shared/ui/format';
 
+import { canDownloadOffline } from './mapHttpClient';
 import { type AreaCheck, checkArea, MAX_BYTES, MAX_TILES } from './offlineArea';
 import {
   deleteArea,
@@ -28,9 +29,14 @@ export function areaProblemText(check: AreaCheck): string | null {
   }
 }
 
+export const DOWNLOADS_OFF_TEXT =
+  'Stahování oblastí teď nejde: aplikaci se nepodařilo připravit připojení k mapovému serveru. Mapy a už stažené oblasti fungují dál.';
+
 // The offline maps screen: the part of the map to download, the download running now, and the
 // areas downloaded before.
 export function useOfflineMaps() {
+  // Set once when the app starts, so it is read once.
+  const [downloadsAllowed] = useState(canDownloadOffline);
   const [areas, setAreas] = useState<OfflineArea[]>([]);
   const [loading, setLoading] = useState(true);
   const [bounds, setBounds] = useState<LngLatBounds | null>(null);
@@ -92,7 +98,7 @@ export function useOfflineMaps() {
 
   async function download() {
     const trimmed = name.trim();
-    if (!bounds || !check || check.problem !== null) {
+    if (!downloadsAllowed || !bounds || !check || check.problem !== null) {
       return;
     }
     if (trimmed === '') {
@@ -115,6 +121,9 @@ export function useOfflineMaps() {
   }
 
   async function resume(area: OfflineArea) {
+    if (!downloadsAllowed) {
+      return;
+    }
     try {
       follow(area.id);
       await resumeArea(area.id, listeners);
@@ -145,16 +154,20 @@ export function useOfflineMaps() {
     ]);
   }
 
+  // One download at a time, so OpenFreeMap gets at most 4 requests at once from this phone.
+  const busy = starting || activeId !== null || areas.some((area) => area.state === 'downloading');
+
   return {
     areas,
     loading,
     check,
+    downloadsAllowed,
     problemText: check ? areaProblemText(check) : null,
     setBounds,
     name,
     setName,
-    // One download at a time, so OpenFreeMap gets at most 4 requests at once from this phone.
-    busy: starting || activeId !== null || areas.some((area) => area.state === 'downloading'),
+    busy,
+    canStart: downloadsAllowed && !busy,
     activeArea: areas.find((area) => area.id === activeId) ?? null,
     download,
     resume,
