@@ -34,15 +34,29 @@ export function TripMap({ children, onUserMove, cameraRef, onViewChange }: Props
   const [renderCount, setRenderCount] = useState(0);
   const pendingMove = useRef<CameraMove | null>(null);
   const [moveCount, setMoveCount] = useState(0);
+  // MapLibre runs map and camera methods on the native map view. Called before that view is
+  // mounted and has loaded, or after it is gone, the call finds no view and MapLibre logs
+  // "reactTag … resolved to view null". So they are called only between onDidFinishLoadingMap
+  // and unmounting. `loaded` is state, so content waiting for it (photo thumbnails) asks again.
+  const [loaded, setLoaded] = useState(false);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   // Runs after the screen has reacted to onUserMove, e.g. stopped following the user, so the
   // camera isn't pulled straight back.
   useEffect(() => {
-    if (pendingMove.current) {
-      cameraRef?.current?.easeTo({ ...pendingMove.current, duration: 500 });
-      pendingMove.current = null;
+    const move = pendingMove.current;
+    pendingMove.current = null;
+    if (move && loaded && mounted.current) {
+      cameraRef?.current?.easeTo({ ...move, duration: 500 });
     }
-  }, [moveCount, cameraRef]);
+  }, [moveCount, cameraRef, loaded]);
 
   const controls = useMemo<MapControls>(
     () => ({
@@ -51,11 +65,15 @@ export function TripMap({ children, onUserMove, cameraRef, onViewChange }: Props
         pendingMove.current = { center, zoom };
         setMoveCount((count) => count + 1);
       },
-      renderedFeatures: async (layerId) =>
-        (await mapRef.current?.queryRenderedFeatures({ layers: [layerId] })) ?? [],
+      renderedFeatures: async (layerId) => {
+        if (!loaded || !mounted.current) {
+          return [];
+        }
+        return (await mapRef.current?.queryRenderedFeatures({ layers: [layerId] })) ?? [];
+      },
       renderCount,
     }),
-    [onUserMove, renderCount],
+    [onUserMove, renderCount, loaded],
   );
 
   function handleRegionWillChange(event: NativeSyntheticEvent<ViewStateChangeEvent>) {
@@ -77,10 +95,15 @@ export function TripMap({ children, onUserMove, cameraRef, onViewChange }: Props
         onRegionWillChange={handleRegionWillChange}
         onDidFinishLoadingMap={() => {
           setFailed(false);
-          if (onViewChange) {
+          setLoaded(true);
+          if (onViewChange && mounted.current) {
             mapRef.current
               ?.getBounds()
-              .then(onViewChange)
+              .then((bounds) => {
+                if (mounted.current) {
+                  onViewChange(bounds);
+                }
+              })
               .catch((e: unknown) => console.warn('Reading the map bounds failed', e));
           }
         }}

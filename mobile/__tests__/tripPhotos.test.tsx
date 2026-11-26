@@ -38,9 +38,15 @@ const cluster = {
   geometry: { type: 'Point', coordinates: [14.01, 50.01] },
 };
 
+// The map has loaded; only then may anything ask it what it drew or move its camera.
+async function mapLoaded() {
+  await act(() => screen.getByTestId('trip-map').props.onDidFinishLoadingMap());
+}
+
 // The map has drawn the given photos on their own (not in a cluster).
 async function mapDrew(photoIds: string[]) {
   mapMethods.queryRenderedFeatures.mockResolvedValue(photoIds.map(photoPoint) as never);
+  await mapLoaded();
   await fireEvent(screen.getByTestId('trip-map'), 'onDidFinishRenderingMapFully');
 }
 
@@ -99,10 +105,22 @@ test('shows no thumbnail for a photo the map drew inside a cluster', async () =>
   expect(screen.getAllByTestId('marker').some((m) => m.props.id === 'photo-p1')).toBe(false);
 });
 
+test('asks the map what it drew only after it has loaded', async () => {
+  await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+  await screen.findByText('Fotky (2)');
+
+  await fireEvent(screen.getByTestId('trip-map'), 'onDidFinishRenderingMapFully');
+  expect(mapMethods.queryRenderedFeatures).not.toHaveBeenCalled();
+
+  await mapLoaded();
+  expect(mapMethods.queryRenderedFeatures).toHaveBeenCalledWith({ layers: ['photo-singles'] });
+});
+
 test('zooms in on a tapped cluster that zooming can split', async () => {
   sourceMethods.getClusterExpansionZoom.mockResolvedValue(15);
   await renderRouter('./app', { initialUrl: '/trip/trip-1' });
   await screen.findByText('Fotky (2)');
+  await mapLoaded();
 
   await fireEvent(photoSource(), 'onPress', { nativeEvent: { features: [cluster] } });
 
