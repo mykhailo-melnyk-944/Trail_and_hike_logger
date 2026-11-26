@@ -2,60 +2,70 @@ import type { Coordinates } from './distance';
 
 const METERS_PER_DEGREE = 111_320;
 
-type Meters = { x: number; y: number };
-
-// Flat x/y in meters around a reference latitude. On the few kilometers of one trip the error
-// is far below the tolerance, and it is much cheaper than haversine for every comparison.
-function toMeters(point: Coordinates, cosLatitude: number): Meters {
-  return {
-    x: point.longitude * METERS_PER_DEGREE * cosLatitude,
-    y: point.latitude * METERS_PER_DEGREE,
-  };
-}
-
-// Distance from p to the segment a–b (not the infinite line: a route can turn back on itself).
-function distanceToSegment(p: Meters, a: Meters, b: Meters): number {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const lengthSquared = dx * dx + dy * dy;
-  if (lengthSquared === 0) {
-    return Math.hypot(p.x - a.x, p.y - a.y);
-  }
-  // Position of the closest point along the segment, clamped to its ends.
-  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared));
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
-}
-
 // Douglas–Peucker: keeps the first and last point, then the point farthest from the line between
 // them if it is farther than the tolerance, and repeats on both halves. Points closer than the
 // tolerance are dropped, so a long route draws smoothly while its shape stays the same.
-// Uses a stack instead of recursion, so a route of tens of thousands of points can't overflow it.
+//
+// Written for speed, because a route has tens of thousands of points and the phone's JavaScript
+// engine has no JIT: positions go into flat x/y arrays in meters (around the latitude of the
+// start; on the few kilometers of one trip the error is far below the tolerance), distances are
+// compared squared (no square roots), nothing is allocated in the inner loop, and a stack is used
+// instead of recursion, so a long route can't overflow it.
 export function simplifyLine<T extends Coordinates>(points: T[], toleranceMeters: number): T[] {
-  if (points.length <= 2) {
+  const count = points.length;
+  if (count <= 2) {
     return points;
   }
-  const cosLatitude = Math.cos((points[0].latitude * Math.PI) / 180);
-  const projected = points.map((point) => toMeters(point, cosLatitude));
-  const keep = new Array<boolean>(points.length).fill(false);
-  keep[0] = true;
-  keep[points.length - 1] = true;
+  const xScale = METERS_PER_DEGREE * Math.cos((points[0].latitude * Math.PI) / 180);
+  const xs = new Float64Array(count);
+  const ys = new Float64Array(count);
+  for (let i = 0; i < count; i++) {
+    xs[i] = points[i].longitude * xScale;
+    ys[i] = points[i].latitude * METERS_PER_DEGREE;
+  }
 
-  const ranges: [number, number][] = [[0, points.length - 1]];
-  while (ranges.length > 0) {
-    const [first, last] = ranges.pop()!;
+  const toleranceSquared = toleranceMeters * toleranceMeters;
+  const keep = new Uint8Array(count);
+  keep[0] = 1;
+  keep[count - 1] = 1;
+  // Pairs of (first, last) index of the parts still to check.
+  const stack: number[] = [0, count - 1];
+  while (stack.length > 0) {
+    const last = stack.pop()!;
+    const first = stack.pop()!;
+    const ax = xs[first];
+    const ay = ys[first];
+    const dx = xs[last] - ax;
+    const dy = ys[last] - ay;
+    const lengthSquared = dx * dx + dy * dy;
     let farthestIndex = -1;
-    let farthestDistance = toleranceMeters;
+    let farthestSquared = toleranceSquared;
     for (let i = first + 1; i < last; i++) {
-      const distance = distanceToSegment(projected[i], projected[first], projected[last]);
-      if (distance > farthestDistance) {
+      let px = xs[i] - ax;
+      let py = ys[i] - ay;
+      // Distance to the segment, not the infinite line: a route can turn back on itself.
+      if (lengthSquared > 0) {
+        const t = Math.max(0, Math.min(1, (px * dx + py * dy) / lengthSquared));
+        px -= t * dx;
+        py -= t * dy;
+      }
+      const distanceSquared = px * px + py * py;
+      if (distanceSquared > farthestSquared) {
         farthestIndex = i;
-        farthestDistance = distance;
+        farthestSquared = distanceSquared;
       }
     }
     if (farthestIndex !== -1) {
-      keep[farthestIndex] = true;
-      ranges.push([first, farthestIndex], [farthestIndex, last]);
+      keep[farthestIndex] = 1;
+      stack.push(first, farthestIndex, farthestIndex, last);
     }
   }
-  return points.filter((_, i) => keep[i]);
+
+  const simplified: T[] = [];
+  for (let i = 0; i < count; i++) {
+    if (keep[i]) {
+      simplified.push(points[i]);
+    }
+  }
+  return simplified;
 }
