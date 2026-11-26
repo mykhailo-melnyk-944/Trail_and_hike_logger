@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     ...typography.body,
-    color: colors.accent,
+    color: colors.warning,
   },
   field: {
     gap: spacing.xs,

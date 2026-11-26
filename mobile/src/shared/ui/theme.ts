@@ -5,10 +5,13 @@ export const colors = {
   onPrimary: '#FFFFFF',
   // Darker than the icon's orange so white text and icons on it stay readable.
   accent: '#D9731A',
+  // Orange for warning text: accent itself is only 3:1 on the background, too faint for text.
+  warning: '#8F4409',
   background: '#F7F5F0',
   surface: '#FFFFFF',
   text: '#1D2420',
-  textMuted: '#5F6B64',
+  // 7:1 on the background (WCAG AAA), so it stays readable outdoors in the sun.
+  textMuted: '#4A5550',
   border: '#DDD8CE',
   danger: '#B3261E',
 };

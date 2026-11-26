@@ -52,7 +52,15 @@ export default function RecordScreen() {
           onChange={recording.setActivity}
           disabled={busy}
         />
-        <Button title="Start" onPress={permission.check} disabled={busy} />
+        <View style={styles.start}>
+          <Button
+            title="Start"
+            size="large"
+            onPress={permission.check}
+            disabled={busy}
+            accessibilityLabel="Spustit nahrávání"
+          />
+        </View>
       </View>
     );
   }
@@ -91,16 +99,43 @@ export default function RecordScreen() {
       <View style={styles.actions}>
         <View style={styles.action}>
           {running ? (
-            <Button title="Pauza" variant="secondary" onPress={recording.pause} disabled={busy} />
+            <Button
+              title="Pauza"
+              variant="secondary"
+              size="large"
+              onPress={recording.pause}
+              disabled={busy}
+              accessibilityLabel="Pozastavit nahrávání"
+            />
           ) : (
-            <Button title="Pokračovat" onPress={permission.check} disabled={busy} />
+            <Button
+              title="Pokračovat"
+              size="large"
+              onPress={permission.check}
+              disabled={busy}
+              accessibilityLabel="Pokračovat v nahrávání"
+            />
           )}
         </View>
         <View style={styles.action}>
-          <Button title="Fotka" variant="secondary" onPress={photo.choose} disabled={busy} />
+          <Button
+            title="Fotka"
+            variant="secondary"
+            size="large"
+            onPress={photo.choose}
+            disabled={busy}
+            accessibilityLabel="Přidat fotku k výletu"
+          />
         </View>
         <View style={styles.action}>
-          <Button title="Stop" variant="danger" onPress={recording.stop} disabled={busy} />
+          <Button
+            title="Stop"
+            variant="danger"
+            size="large"
+            onPress={recording.stop}
+            disabled={busy}
+            accessibilityLabel="Zastavit nahrávání"
+          />
         </View>
       </View>
       {photo.pending && (
@@ -167,6 +202,10 @@ const styles = StyleSheet.create({
   },
   statusPaused: {
     color: colors.textMuted,
+  },
+  // Wide enough to hit without looking closely.
+  start: {
+    alignSelf: 'stretch',
   },
   // Side by side, so the map gets the height of one more button.
   actions: {
