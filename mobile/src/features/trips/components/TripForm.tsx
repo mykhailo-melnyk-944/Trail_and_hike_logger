@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Trip } from '@/shared/types';
+import { Button } from '@/shared/ui/Button';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 import { useTripForm } from '../useTripForm';
@@ -48,22 +49,8 @@ export function TripForm({ trip, onSaved, onCancel }: Props) {
       {saveError && <Text style={styles.error}>{saveError}</Text>}
 
       <View style={styles.buttons}>
-        <Pressable
-          style={[styles.button, styles.secondaryButton]}
-          onPress={onCancel}
-          disabled={saving}
-          accessibilityRole="button"
-        >
-          <Text style={styles.secondaryButtonText}>Zrušit</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.button, saving && styles.buttonDisabled]}
-          onPress={submit}
-          disabled={saving}
-          accessibilityRole="button"
-        >
-          <Text style={styles.buttonText}>{saving ? 'Ukládám…' : 'Uložit'}</Text>
-        </Pressable>
+        <Button title="Zrušit" variant="secondary" onPress={onCancel} disabled={saving} />
+        <Button title={saving ? 'Ukládám…' : 'Uložit'} onPress={submit} disabled={saving} />
       </View>
     </View>
   );
@@ -114,29 +101,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     gap: spacing.sm,
-  },
-  button: {
-    paddingVertical: spacing.sm + spacing.xs,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    ...typography.body,
-    fontWeight: '600',
-    color: colors.onPrimary,
-  },
-  secondaryButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  secondaryButtonText: {
-    ...typography.body,
-    fontWeight: '600',
-    color: colors.text,
   },
 });

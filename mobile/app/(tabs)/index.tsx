@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { ActivityFilterBar } from '@/features/trips/components/ActivityFilterBar';
 import { TripListItem } from '@/features/trips/components/TripListItem';
 import { useTrips } from '@/features/trips/useTrips';
+import { Button } from '@/shared/ui/Button';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
 export default function TripsScreen() {
@@ -21,9 +22,7 @@ export default function TripsScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>{error}</Text>
-        <Pressable style={styles.button} onPress={refresh} accessibilityRole="button">
-          <Text style={styles.buttonText}>Zkusit znovu</Text>
-        </Pressable>
+        <Button title="Zkusit znovu" onPress={() => void refresh()} />
       </View>
     );
   }
@@ -91,12 +90,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
-  button: {
-    paddingVertical: spacing.sm + spacing.xs,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-  },
   devButton: {
     alignItems: 'center',
     padding: spacing.sm,
@@ -108,10 +101,5 @@ const styles = StyleSheet.create({
   devButtonText: {
     ...typography.caption,
     color: colors.textMuted,
-  },
-  buttonText: {
-    ...typography.body,
-    fontWeight: '600',
-    color: colors.onPrimary,
   },
 });

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ExportGpxButton } from '@/features/gpx/components/ExportGpxButton';
@@ -16,7 +16,8 @@ import { DeleteTripButton } from '@/features/trips/components/DeleteTripButton';
 import { TripForm } from '@/features/trips/components/TripForm';
 import { TripSummary } from '@/features/trips/components/TripSummary';
 import { useTrip } from '@/features/trips/useTrip';
-import { colors, radius, spacing, typography } from '@/shared/ui/theme';
+import { Button } from '@/shared/ui/Button';
+import { colors, spacing, typography } from '@/shared/ui/theme';
 
 export default function TripDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -38,9 +39,7 @@ export default function TripDetailScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>{error}</Text>
-        <Pressable style={styles.button} onPress={reload} accessibilityRole="button">
-          <Text style={styles.buttonText}>Zkusit znovu</Text>
-        </Pressable>
+        <Button title="Zkusit znovu" onPress={() => void reload()} />
       </View>
     );
   }
@@ -85,26 +84,15 @@ export default function TripDetailScreen() {
             <Text style={styles.message}>Výlet nemá zaznamenanou trasu.</Text>
           )}
           {points.length > 1 && (
-            <Pressable
-              style={styles.button}
+            <Button
+              title="Zobrazit ve 3D"
               onPress={() => router.push({ pathname: '/trip/3d/[id]', params: { id: trip.id } })}
-              accessibilityRole="button"
-            >
-              <Text style={styles.buttonText}>Zobrazit ve 3D</Text>
-            </Pressable>
+            />
           )}
           <TripSummary trip={trip} pointCount={pointCount} stats={stats} />
           <PhotoStrip photos={tripPhotos.photos} onSelect={tripPhotos.select} />
-          <Pressable style={styles.button} onPress={photo.choose} accessibilityRole="button">
-            <Text style={styles.buttonText}>Přidat fotku</Text>
-          </Pressable>
-          <Pressable
-            style={styles.button}
-            onPress={() => setEditing(true)}
-            accessibilityRole="button"
-          >
-            <Text style={styles.buttonText}>Upravit název a poznámku</Text>
-          </Pressable>
+          <Button title="Přidat fotku" onPress={photo.choose} />
+          <Button title="Upravit název a poznámku" onPress={() => setEditing(true)} />
           <ExportGpxButton trip={trip} points={points} />
           <DeleteTripButton trip={trip} />
         </>
@@ -158,17 +146,5 @@ const styles = StyleSheet.create({
     ...typography.body,
     color: colors.textMuted,
     textAlign: 'center',
-  },
-  button: {
-    alignItems: 'center',
-    paddingVertical: spacing.sm + spacing.xs,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.primary,
-  },
-  buttonText: {
-    ...typography.body,
-    fontWeight: '600',
-    color: colors.onPrimary,
   },
 });
