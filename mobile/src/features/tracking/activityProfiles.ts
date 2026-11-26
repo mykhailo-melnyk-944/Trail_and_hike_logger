@@ -6,7 +6,7 @@ export type RecordedActivity = (typeof RECORDED_ACTIVITIES)[number];
 
 export type ActivityProfile = {
   label: string;
-  // Min/km suits moving on foot or by bike; in a car people think in km/h.
+  // Min/km suits moving on foot; on a bike and in a car people think in km/h.
   measure: 'pace' | 'speed';
   // The GPS gives a fix at most this often...
   timeIntervalMs: number;
@@ -30,7 +30,7 @@ export const ACTIVITY_PROFILES: Record<RecordedActivity, ActivityProfile> = {
   // Fast enough for a long descent on a road bike.
   bike: {
     label: 'Kolo',
-    measure: 'pace',
+    measure: 'speed',
     timeIntervalMs: 2000,
     distanceIntervalMeters: 10,
     maxSpeedMps: 80 * KMH,

@@ -37,7 +37,7 @@ export function RecordingStats({
       {measure === 'speed' ? (
         <>
           <Stat label="Ø rychlost" value={formatSpeed(averageSpeedMps)} />
-          {/* In a car the speed matters more than the height. */}
+          {/* On a bike and in a car the speed matters more than the height. */}
           <Stat label="Max. rychlost" value={formatSpeed(maxSpeedMps)} />
         </>
       ) : (
