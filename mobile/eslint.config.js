@@ -17,4 +17,12 @@ module.exports = defineConfig([
       'no-empty': 'error',
     },
   },
+  {
+    // jest.mock() factories run before the imports of the file, so a mocked module can only be
+    // loaded there with require().
+    files: ['jest.setup.ts'],
+    rules: {
+      '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
 ]);

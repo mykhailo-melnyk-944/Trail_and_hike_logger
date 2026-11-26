@@ -3,6 +3,19 @@
 Expo SDK 58 with Expo Router and strict TypeScript. Android builds run in the cloud on
 EAS Build, so no local Android SDK is needed.
 
+## What the app does
+
+- Records a trip with GPS, also with the screen off (Android foreground service). Three modes:
+  on foot (pace in min/km), bike and car (speed in km/h); each records the GPS at its own rate.
+- Saves every point to SQLite as it comes, so a recording survives the app being closed. On the
+  next start the app offers to save or continue it.
+- Shows the route on a map (MapLibre, OpenFreeMap tiles without an API key), live while recording
+  and on the trip detail, plus a 3D view over the terrain.
+- Photos from the camera or the gallery are attached to the nearest point of the route and shown
+  on the map, grouped when they are close together.
+- Parts of the map can be downloaded for use without the internet.
+- Warns before Start when Android battery saving could stop the recording.
+
 ## Setup
 
 ```sh
@@ -42,9 +55,37 @@ The app runs in its own development build, not in Expo Go.
 npx eas-cli build --profile preview --platform android
 ```
 
+## Installing the preview APK
+
+1. Build it: `npx eas-cli build --profile preview --platform android` (about 10 minutes).
+2. Open the build link on the phone, download the APK and allow installing from the browser.
+3. On the first Start allow the location "all the time" and notifications, otherwise the
+   recording stops when the screen goes off.
+
 ## Structure
 
 - `app/` – screens and navigation (Expo Router)
-- `src/features/` – app features, one folder per feature
-- `src/shared/` – shared types, database, geo calculations and UI
+- `src/features/` – app features, one folder per feature:
+  - `tracking/` – recording: background location task, recording state, activity profiles,
+    recovery of an interrupted recording, battery warning
+  - `map/` – map components, route simplification, photo clusters, offline maps, 3D view
+  - `trips/` – trip list, detail, editing and deleting
+  - `photos/` – taking and attaching photos, their files
+- `src/shared/` – shared types, database (SQLite repositories and migrations), geo calculations
+  (distance, elevation, pace, speed, GPS filtering, simplification) and UI
+- `modules/` – the app's own native Android modules (Kotlin), linked automatically:
+  - `map-http-client` – gives MapLibre an HTTP client with at most 4 requests at once and the
+    app's User-Agent, as the OpenFreeMap terms ask for offline downloads
+  - `battery-optimization` – tells whether Android battery saving applies to the app
+- `__tests__/` – screen tests, `test-utils/` – mocks of native modules for Jest
 - `assets/source/` – SVG sources of the icon and splash image
+
+## Tests
+
+Jest with React Native Testing Library. The database tests run real SQL on an in-memory SQLite in
+Node (`test-utils/expoSqliteMock.ts`), screen tests render the real Expo Router screens. Native
+modules (location, camera, map) are mocked in `jest.setup.ts`. CI runs lint, typecheck and tests
+on every push to `main` and on pull requests.
+
+Kotlin in `modules/` is compiled only on EAS. Before a build its syntax can be checked with
+[ktlint](https://github.com/pinterest/ktlint): `java -jar ktlint "modules/**/*.kt"`.

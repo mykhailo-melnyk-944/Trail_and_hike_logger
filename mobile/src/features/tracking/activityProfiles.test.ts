@@ -29,10 +29,10 @@ test('records a car more often in time but less often in space', () => {
   expect(car.distanceIntervalMeters).toBeGreaterThan(hike.distanceIntervalMeters);
 });
 
-test('measures a car in km/h and the rest in min/km', () => {
+test('measures a bike and a car in km/h and walking in min/km', () => {
   expect(ACTIVITY_PROFILES.car.measure).toBe('speed');
+  expect(ACTIVITY_PROFILES.bike.measure).toBe('speed');
   expect(ACTIVITY_PROFILES.hike.measure).toBe('pace');
-  expect(ACTIVITY_PROFILES.bike.measure).toBe('pace');
 });
 
 test('groups older activity types with walking', () => {
