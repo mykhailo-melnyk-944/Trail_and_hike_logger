@@ -87,3 +87,26 @@ test('deleting a trip removes its points and photo rows, but not other trips', a
   expect(await countPointsByTrip(db, 'b')).toBe(1);
   expect(await getPhotosByTrip(db, 'b')).toHaveLength(1);
 });
+
+describe('edge cases', () => {
+  test('keeps quotes, emoji and Czech letters in the name and note', async () => {
+    const trip = makeTrip({
+      id: 'trip-quotes',
+      name: `Říp "na kole" '; DROP TABLE trips; -- 🚲`,
+      note: 'Žluťoučký kůň\núpěl ďábelské ódy',
+    });
+
+    await insertTrip(db, trip);
+
+    expect(await getTripById(db, 'trip-quotes')).toEqual(trip);
+    expect(await getFinishedTrips(db)).toHaveLength(1);
+  });
+
+  test('deleting an unknown trip does nothing', async () => {
+    await insertTrip(db, makeTrip({ id: 'trip-kept' }));
+
+    await deleteTripById(db, 'no-such-trip');
+
+    expect(await getTripById(db, 'trip-kept')).not.toBeNull();
+  });
+});
