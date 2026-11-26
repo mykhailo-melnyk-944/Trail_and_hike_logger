@@ -1,4 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
+import Storage from 'expo-sqlite/kv-store';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { Alert } from 'react-native';
 
@@ -59,6 +60,25 @@ test('adds a photo from the gallery with a caption to the trip', async () => {
 
   expect(copyToAppStorage).toHaveBeenCalledWith('file:///gallery/a.jpg', expect.any(String));
   expect(screen.queryByLabelText('Poznámka k fotce')).toBeNull();
+});
+
+test('remembers the trip only while the camera is open', async () => {
+  jest.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue({
+    granted: true,
+  } as ImagePicker.CameraPermissionResponse);
+  let tripWhileOpen: string | null = null;
+  jest.mocked(ImagePicker.launchCameraAsync).mockImplementation(async () => {
+    tripWhileOpen = Storage.getItemSync('cameraPhotoTripId');
+    return picked('file:///cache/camera.jpg');
+  });
+  await renderRouter('./app', { initialUrl: '/trip/trip-1' });
+
+  await fireEvent.press(await screen.findByText('Přidat fotku'));
+  await act(async () => pressAlertButton('Vyfotit'));
+
+  expect(tripWhileOpen).toBe('trip-1');
+  expect(Storage.getItemSync('cameraPhotoTripId')).toBeNull();
+  expect(await screen.findByLabelText('Poznámka k fotce')).toBeOnTheScreen();
 });
 
 test('cancelling the caption saves nothing', async () => {

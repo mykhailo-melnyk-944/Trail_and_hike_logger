@@ -20,6 +20,7 @@ jest.mock('expo-sqlite/kv-store', () => {
     default: {
       getItemSync: (key: string) => values.get(key) ?? null,
       setItemSync: (key: string, value: string) => values.set(key, value),
+      removeItemSync: (key: string) => values.delete(key),
     },
   };
 });
@@ -57,6 +58,8 @@ jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(),
   launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
+  // Null: Android didn't close the app while the camera was open.
+  getPendingResultAsync: jest.fn(() => Promise.resolve(null)),
 }));
 
 // expo-crypto's randomUUID is native; Node's built-in one gives the same kind of v4 UUID.

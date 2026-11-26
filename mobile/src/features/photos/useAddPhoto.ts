@@ -6,6 +6,7 @@ import { Alert, Linking } from 'react-native';
 import type { TrackPoint } from '@/shared/types';
 
 import { addPhoto, type PickedPhoto } from './addPhoto';
+import { forgetCameraTrip, rememberCameraTrip } from './cameraPhotoRecovery';
 
 function toPicked(
   result: ImagePicker.ImagePickerResult,
@@ -36,8 +37,16 @@ export function useAddPhoto(tripId: string | null, points: TrackPoint[], onAdded
         );
         return;
       }
-      const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], exif: true });
-      setPending(toPicked(result, 'camera'));
+      if (tripId) {
+        rememberCameraTrip(tripId);
+      }
+      try {
+        const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], exif: true });
+        setPending(toPicked(result, 'camera'));
+      } finally {
+        // The app wasn't closed, so the photo came back here.
+        forgetCameraTrip();
+      }
     } catch (e) {
       console.warn('Taking a photo failed', e);
       Alert.alert('Fotoaparát se nepodařilo otevřít', 'Zkuste to prosím znovu.');
