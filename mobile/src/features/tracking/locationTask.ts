@@ -19,9 +19,12 @@ export function locationOptions(activity: ActivityType): Location.LocationTaskOp
     distanceInterval: profile.distanceIntervalMeters,
     // A foreground service with a persistent notification: Android keeps it running with the screen
     // off, and it may use the location even without the "all the time" permission.
+    // The notification says which activity is being recorded and where to end it, so a recording
+    // started by mistake (e.g. Auto instead of Kolo) is noticed from the notification shade.
     foregroundService: {
-      notificationTitle: 'Stopa nahrává trasu',
-      notificationBody: 'Poloha se zaznamenává i se zhasnutým displejem.',
+      notificationTitle: `Stopa nahrává trasu · ${profile.label}`,
+      notificationBody:
+        'Poloha se zaznamenává i se zhasnutým displejem. Pauza a Stop jsou v aplikaci na kartě Nahrávání.',
       notificationColor: colors.primary,
     },
   };
