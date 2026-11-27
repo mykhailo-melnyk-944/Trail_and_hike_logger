@@ -41,6 +41,10 @@ async fn register(app: &Router, email: &str) -> String {
     body["token"].as_str().unwrap().to_string()
 }
 
+fn trip(id: &str, name: &str, updated_at: i64) -> Value {
+    json!({ "id": id, "name": name, "updatedAt": updated_at, "points": [] })
+}
+
 #[tokio::test]
 async fn health_returns_ok() {
     let res = new_app()
@@ -85,4 +89,91 @@ async fn register_checks_input() {
         call(&app, "/register", None, short).await.0,
         StatusCode::BAD_REQUEST
     );
+}
+
+#[tokio::test]
+async fn sync_needs_login() {
+    let app = new_app().await;
+    let body = json!({ "since": 0, "trips": [] });
+
+    assert_eq!(
+        call(&app, "/sync", None, body.clone()).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        call(&app, "/sync", Some("bad-token"), body).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+}
+
+#[tokio::test]
+async fn sync_moves_trips_between_phones() {
+    let app = new_app().await;
+    let token = register(&app, "david@example.com").await;
+
+    // The first phone uploads a trip and doesn't get it back.
+    let upload = json!({ "since": 0, "trips": [trip("a", "Sněžka", 100)] });
+    let (status, body) = call(&app, "/sync", Some(&token), upload).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body["trips"], json!([]));
+
+    // The second phone gets it.
+    let (_, body) = call(
+        &app,
+        "/sync",
+        Some(&token),
+        json!({ "since": 0, "trips": [] }),
+    )
+    .await;
+    assert_eq!(body["trips"], json!([trip("a", "Sněžka", 100)]));
+
+    // Nothing new after that.
+    let since = body["now"].as_i64().unwrap();
+    let (_, body) = call(
+        &app,
+        "/sync",
+        Some(&token),
+        json!({ "since": since, "trips": [] }),
+    )
+    .await;
+    assert_eq!(body["trips"], json!([]));
+}
+
+#[tokio::test]
+async fn sync_keeps_the_newer_version() {
+    let app = new_app().await;
+    let token = register(&app, "david@example.com").await;
+
+    let newer = json!({ "since": 0, "trips": [trip("a", "Nový název", 200)] });
+    call(&app, "/sync", Some(&token), newer).await;
+    let older = json!({ "since": 0, "trips": [trip("a", "Starý název", 100)] });
+    call(&app, "/sync", Some(&token), older).await;
+
+    let (_, body) = call(
+        &app,
+        "/sync",
+        Some(&token),
+        json!({ "since": 0, "trips": [] }),
+    )
+    .await;
+    assert_eq!(body["trips"], json!([trip("a", "Nový název", 200)]));
+}
+
+#[tokio::test]
+async fn users_dont_see_each_others_trips() {
+    let app = new_app().await;
+    let david = register(&app, "david@example.com").await;
+    let misa = register(&app, "misa@example.com").await;
+
+    let upload = json!({ "since": 0, "trips": [trip("a", "Sněžka", 100)] });
+    call(&app, "/sync", Some(&david), upload).await;
+
+    let (_, body) = call(
+        &app,
+        "/sync",
+        Some(&misa),
+        json!({ "since": 0, "trips": [] }),
+    )
+    .await;
+    assert_eq!(body["trips"], json!([]));
 }

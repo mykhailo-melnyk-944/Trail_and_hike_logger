@@ -2,7 +2,7 @@ use argon2::password_hash::SaltString;
 use argon2::{Argon2, PasswordHash, PasswordHasher, PasswordVerifier};
 use axum::Json;
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use sqlx::SqlitePool;
@@ -71,6 +71,22 @@ pub async fn login(
     }
 
     new_session(&db, user_id).await
+}
+
+// The user from the "Authorization: Bearer <token>" header.
+pub async fn user_id(db: &SqlitePool, headers: &HeaderMap) -> Result<i64, StatusCode> {
+    let token = headers
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .ok_or(StatusCode::UNAUTHORIZED)?;
+
+    let session: Option<(i64,)> = sqlx::query_as("SELECT user_id FROM sessions WHERE token = ?")
+        .bind(token)
+        .fetch_optional(db)
+        .await
+        .map_err(internal)?;
+    session.map(|(id,)| id).ok_or(StatusCode::UNAUTHORIZED)
 }
 
 pub fn internal(e: impl std::fmt::Display) -> StatusCode {

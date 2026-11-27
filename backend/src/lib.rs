@@ -1,4 +1,5 @@
 mod auth;
+mod sync;
 
 use axum::Router;
 use axum::routing::{get, post};
@@ -24,6 +25,7 @@ pub fn app(db: SqlitePool) -> Router {
         .route("/health", get(health))
         .route("/register", post(auth::register))
         .route("/login", post(auth::login))
+        .route("/sync", post(sync::sync))
         .with_state(db)
 }
 
