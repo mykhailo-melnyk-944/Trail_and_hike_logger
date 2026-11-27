@@ -1,5 +1,7 @@
+mod auth;
+
 use axum::Router;
-use axum::routing::get;
+use axum::routing::{get, post};
 use sqlx::SqlitePool;
 use sqlx::sqlite::SqlitePoolOptions;
 
@@ -18,7 +20,11 @@ pub async fn connect(url: &str) -> SqlitePool {
 
 // All API routes.
 pub fn app(db: SqlitePool) -> Router {
-    Router::new().route("/health", get(health)).with_state(db)
+    Router::new()
+        .route("/health", get(health))
+        .route("/register", post(auth::register))
+        .route("/login", post(auth::login))
+        .with_state(db)
 }
 
 // Lets the app check that the server is running.
