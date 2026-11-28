@@ -13,6 +13,9 @@ export type SyncTrip = Trip & { points: TrackPoint[] };
 
 export type SyncResponse = { trips: SyncTrip[]; now: number };
 
+// Another member of a group trip and their last position.
+export type Member = { email: string; latitude: number; longitude: number; updatedAt: number };
+
 export function loadServerUrl(): string {
   return Storage.getItemSync(SERVER_URL) ?? '';
 }
@@ -49,6 +52,21 @@ export function sendSync(token: string, since: number, trips: SyncTrip[]): Promi
   return post('/sync', { since, trips }, token);
 }
 
+export async function createGroup(token: string): Promise<string> {
+  const { code } = await post<{ code: string }>('/groups', {}, token);
+  return code;
+}
+
+// Sends my position to the group, returns the positions of the others.
+export function sendPosition(
+  token: string,
+  code: string,
+  latitude: number,
+  longitude: number,
+): Promise<Member[]> {
+  return post(`/groups/${encodeURIComponent(code)}/position`, { latitude, longitude }, token);
+}
+
 // Sends JSON to the server. Errors have a message the app can show to the user.
 async function post<T>(path: string, body: unknown, token?: string): Promise<T> {
   const server = loadServerUrl();
@@ -79,6 +97,8 @@ function errorMessage(status: number): string {
       return 'Zadejte platný e-mail a heslo aspoň 8 znaků.';
     case 401:
       return 'Špatný e-mail nebo heslo.';
+    case 404:
+      return 'Skupina s tímto kódem neexistuje.';
     case 409:
       return 'Účet s tímto e-mailem už existuje.';
     default:

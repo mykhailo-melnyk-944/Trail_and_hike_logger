@@ -1,4 +1,13 @@
-import { loadAccount, loadServerUrl, logout, saveServerUrl, sendSync, signIn } from './api';
+import {
+  createGroup,
+  loadAccount,
+  loadServerUrl,
+  logout,
+  saveServerUrl,
+  sendPosition,
+  sendSync,
+  signIn,
+} from './api';
 
 function answer(status: number, body: unknown = null) {
   return jest
@@ -68,4 +77,22 @@ test('sync sends the token', async () => {
     'Content-Type': 'application/json',
     Authorization: 'Bearer abc',
   });
+});
+
+test('creates a group and sends a position', async () => {
+  answer(200, { code: 'ABC234' });
+  await expect(createGroup('abc')).resolves.toBe('ABC234');
+
+  const fetch = answer(200, []);
+  await expect(sendPosition('abc', 'ABC234', 50, 15)).resolves.toEqual([]);
+  expect(fetch).toHaveBeenLastCalledWith(
+    'http://192.168.1.10:3000/groups/ABC234/position',
+    expect.objectContaining({ body: JSON.stringify({ latitude: 50, longitude: 15 }) }),
+  );
+});
+
+test('an unknown group code shows a readable error', async () => {
+  answer(404);
+
+  await expect(sendPosition('abc', 'XXXXXX', 50, 15)).rejects.toThrow('neexistuje');
 });
