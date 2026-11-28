@@ -2,6 +2,8 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { GroupSection } from '@/features/group/components/GroupSection';
+import { leaveGroup } from '@/features/group/group';
 import { Button } from '@/shared/ui/Button';
 import { colors, radius, spacing, typography } from '@/shared/ui/theme';
 
@@ -48,6 +50,7 @@ export function AccountCard() {
   const signOut = () => {
     logout();
     resetSync();
+    leaveGroup();
     setAccount(null);
     setMessage(null);
   };
@@ -61,6 +64,7 @@ export function AccountCard() {
           <Text style={styles.text}>Přihlášen: {account.email}</Text>
           <Button title="Synchronizovat" onPress={() => sync(account.token)} disabled={busy} />
           <Button title="Odhlásit" variant="secondary" onPress={signOut} disabled={busy} />
+          <GroupSection token={account.token} />
         </>
       ) : (
         <>
