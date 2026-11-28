@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::Json;
 use axum::extract::State;
@@ -9,6 +8,7 @@ use serde_json::Value;
 use sqlx::SqlitePool;
 
 use crate::auth::{internal, user_id};
+use crate::now_ms;
 
 #[derive(Deserialize)]
 pub struct SyncRequest {
@@ -32,10 +32,7 @@ pub async fn sync(
 ) -> Result<Json<SyncResponse>, StatusCode> {
     let user_id = user_id(&db, &headers).await?;
     // Server time, so a phone with a wrong clock can't miss changes.
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap()
-        .as_millis() as i64;
+    let now = now_ms();
 
     let mut sent = HashSet::new();
     for trip in &body.trips {
