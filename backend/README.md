@@ -9,7 +9,8 @@ cd backend
 cargo run
 ```
 
-Server běží na `http://localhost:3000`, port jde změnit přes `PORT`.
+Server běží na `http://localhost:3000`, port jde změnit přes `PORT`. Data ukládá do SQLite
+souboru `stopa.db`, jinou databázi jde nastavit přes `DATABASE_URL`.
 
 ## Příkazy
 
@@ -22,6 +23,16 @@ Server běží na `http://localhost:3000`, port jde změnit přes `PORT`.
 
 ## Endpointy
 
-| Metoda | Cesta     | Co vrací |
-| ------ | --------- | -------- |
-| GET    | `/health` | `ok`     |
+| Metoda | Cesta       | Co dělá                                                    |
+| ------ | ----------- | ---------------------------------------------------------- |
+| GET    | `/health`   | vrací `ok`                                                 |
+| POST   | `/register` | `{ email, password }` → `{ token }`, heslo aspoň 8 znaků   |
+| POST   | `/login`    | `{ email, password }` → `{ token }`                        |
+| POST   | `/sync`     | `{ since, trips }` → `{ trips, now }`, s `Bearer` tokenem  |
+
+## Synchronizace
+
+Telefon pošle výlety změněné od minulé synchronizace (i s body trasy) a `since`, tedy `now`
+z minulé odpovědi (poprvé 0). Server je uloží a vrátí výlety, které se u něj od `since`
+změnily, třeba z jiného telefonu. Když výlet už na serveru je, nahradí ho jen novější verze
+podle `updatedAt`.
