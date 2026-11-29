@@ -1,5 +1,7 @@
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { FriendMarkers } from '@/features/group/components/FriendMarkers';
+import { useGroupMembers } from '@/features/group/useGroupMembers';
 import { LiveRouteMap } from '@/features/map/components/LiveRouteMap';
 import { PhotoCaptionModal } from '@/features/photos/components/PhotoCaptionModal';
 import { PhotoGalleryModal } from '@/features/photos/components/PhotoGalleryModal';
@@ -29,6 +31,7 @@ export default function RecordScreen() {
     recording.routePoints,
     () => void tripPhotos.reload(),
   );
+  const group = useGroupMembers(recording.routePoints.at(-1), recording.status !== 'idle');
 
   if (permission.step) {
     return <PermissionPrompt step={permission.step} permission={permission} />;
@@ -96,7 +99,9 @@ export default function RecordScreen() {
       )}
       <RecordingStats {...recording.stats} />
       {start && <WeatherCard latitude={start.latitude} longitude={start.longitude} />}
+      {group.error !== null && <Text style={styles.warning}>{group.error}</Text>}
       <LiveRouteMap points={recording.routePoints}>
+        <FriendMarkers members={group.members} />
         <PhotoMarkers
           photos={tripPhotos.photos}
           onSelect={tripPhotos.select}
