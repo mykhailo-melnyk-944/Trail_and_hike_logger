@@ -177,3 +177,77 @@ async fn users_dont_see_each_others_trips() {
     .await;
     assert_eq!(body["trips"], json!([]));
 }
+
+async fn new_group(app: &Router, token: &str) -> String {
+    let (status, body) = call(app, "/groups", Some(token), json!({})).await;
+    assert_eq!(status, StatusCode::OK);
+    body["code"].as_str().unwrap().to_string()
+}
+
+#[tokio::test]
+async fn group_members_see_each_other() {
+    let app = new_app().await;
+    let david = register(&app, "david@example.com").await;
+    let misa = register(&app, "misa@example.com").await;
+    let code = new_group(&app, &david).await;
+    assert_eq!(code.len(), 6);
+    let path = format!("/groups/{code}/position");
+
+    // The first one is alone in the group.
+    let (_, body) = call(
+        &app,
+        &path,
+        Some(&david),
+        json!({ "latitude": 50.0, "longitude": 15.0 }),
+    )
+    .await;
+    assert_eq!(body, json!([]));
+
+    // The second one sees the first one, but not their own position.
+    let (_, body) = call(
+        &app,
+        &path,
+        Some(&misa),
+        json!({ "latitude": 50.1, "longitude": 15.1 }),
+    )
+    .await;
+    assert_eq!(body.as_array().unwrap().len(), 1);
+    assert_eq!(body[0]["email"], "david@example.com");
+    assert_eq!(body[0]["latitude"], 50.0);
+
+    // A new position replaces the old one.
+    call(
+        &app,
+        &path,
+        Some(&david),
+        json!({ "latitude": 50.2, "longitude": 15.2 }),
+    )
+    .await;
+    let (_, body) = call(
+        &app,
+        &path,
+        Some(&misa),
+        json!({ "latitude": 50.1, "longitude": 15.1 }),
+    )
+    .await;
+    assert_eq!(body.as_array().unwrap().len(), 1);
+    assert_eq!(body[0]["latitude"], 50.2);
+}
+
+#[tokio::test]
+async fn group_needs_login_and_a_real_code() {
+    let app = new_app().await;
+    let token = register(&app, "david@example.com").await;
+    let position = json!({ "latitude": 50.0, "longitude": 15.0 });
+
+    assert_eq!(
+        call(&app, "/groups", None, json!({})).await.0,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        call(&app, "/groups/NEEXISTUJE/position", Some(&token), position)
+            .await
+            .0,
+        StatusCode::NOT_FOUND
+    );
+}
