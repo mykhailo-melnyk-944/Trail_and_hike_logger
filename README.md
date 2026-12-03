@@ -7,6 +7,26 @@ fotky z cesty a funguje i offline.
 
 Semestrální projekt do předmětu AP5PM.
 
+## Co aplikace umí
+
+- záznam trasy přes GPS i se zhasnutým displejem, režimy pěšky, kolo a auto
+- trasa na mapě během nahrávání i v detailu výletu, 3D pohled nad terénem
+- fotky z cesty připojené k místu na trase
+- offline mapy pro místa bez signálu
+- počasí v místě startu
+- statistiky po aktivitách a týdnech
+- export výletu do GPX
+- účet a synchronizace výletů mezi telefony
+- skupinový výlet: členové skupiny se během nahrávání vidí na mapě
+
+## Jak to spustit
+
+1. Backend: `cd backend && cargo run`, podrobnosti v [backend/README.md](backend/README.md).
+2. Aplikace: `cd mobile && npm install`, pak podle [mobile/README.md](mobile/README.md) na
+   Androidu přes EAS Build nebo na iPhonu přes Xcode.
+3. V aplikaci v Nastavení zadat adresu serveru (počítač na stejné Wi-Fi), vytvořit účet
+   a synchronizovat.
+
 ## Technologie
 
 - Expo + React Native (TypeScript), jeden kód pro Android i iOS
