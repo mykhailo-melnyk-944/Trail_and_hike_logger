@@ -1,11 +1,12 @@
 # Stopa – mobile app
 
 Expo SDK 58 with Expo Router and strict TypeScript. Android builds run in the cloud on
-EAS Build, so no local Android SDK is needed.
+EAS Build, so no local Android SDK is needed. iOS builds need a Mac with Xcode.
 
 ## What the app does
 
-- Records a trip with GPS, also with the screen off (Android foreground service). Three modes:
+- Records a trip with GPS, also with the screen off (Android foreground service, iOS background
+  location). Three modes:
   on foot (pace in min/km), bike and car (speed in km/h); each records the GPS at its own rate.
 - Saves every point to SQLite as it comes, so a recording survives the app being closed. On the
   next start the app offers to save or continue it.
@@ -15,6 +16,11 @@ EAS Build, so no local Android SDK is needed.
   on the map, grouped when they are close together.
 - Parts of the map can be downloaded for use without the internet.
 - Warns before Start when Android battery saving could stop the recording.
+- Shows the weather where the recording started (Open-Meteo), can be turned off in the settings.
+- Statistics: totals, distance by activity and by week.
+- Exports a trip as a GPX file.
+- Account and sync of trips with the server in `backend/`, so trips move between phones.
+- Group trip: people join a group with a code and see each other on the map while recording.
 
 ## Setup
 
@@ -42,6 +48,28 @@ The app runs in its own development build, not in Expo Go.
 2. Open the build link on the phone and install the APK.
 3. Run `npm start` on the computer and open Stopa on the phone. The phone has to be on the
    same Wi-Fi; if the network blocks it, use `npx expo start --tunnel`.
+
+## Running on an iPhone
+
+Needs a Mac with Xcode.
+
+- Simulator: `npx expo run:ios` builds the development app and opens it in the simulator, then
+  `npm start`.
+- Own iPhone with a free Apple ID:
+  1. Connect the iPhone with a cable and turn on Settings › Privacy & Security › Developer Mode.
+  2. Add the Apple ID in Xcode › Settings › Accounts.
+  3. `npx expo prebuild -p ios`, open `ios/Stopa.xcworkspace` and pick the team in Signing &
+     Capabilities.
+  4. `npx expo run:ios --device --configuration Release`. The Release build has the JavaScript
+     inside, so it runs without the computer.
+  5. On the iPhone trust the developer in Settings › General › VPN & Device Management.
+
+  With a free Apple ID the app works for 7 days, then it has to be installed again.
+
+## Sync and group trips
+
+Both need the server from `backend/` running on a computer on the same Wi-Fi. In the settings
+enter its address, e.g. `http://192.168.1.10:3000`, create an account and tap Synchronizovat.
 
 ## Build profiles (`eas.json`)
 
@@ -71,6 +99,12 @@ npx eas-cli build --profile preview --platform android
   - `map/` – map components, route simplification, photo clusters, offline maps, 3D view
   - `trips/` – trip list, detail, editing and deleting
   - `photos/` – taking and attaching photos, their files
+  - `weather/` – weather at the start of the recording
+  - `stats/` – statistics and the bar chart
+  - `gpx/` – GPX export
+  - `settings/` – stored settings
+  - `sync/` – server API, login and trip sync
+  - `group/` – group trip: group code and friends on the map
 - `src/shared/` – shared types, database (SQLite repositories and migrations), geo calculations
   (distance, elevation, pace, speed, GPS filtering, simplification) and UI
 - `modules/` – the app's own native Android modules (Kotlin), linked automatically:

@@ -27,6 +27,13 @@ export function locationOptions(activity: ActivityType): Location.LocationTaskOp
         'Poloha se zaznamenává i se zhasnutým displejem. Pauza a Stop jsou v aplikaci na kartě Nahrávání.',
       notificationColor: colors.primary,
     },
+    // iOS: keeps recording with the screen off and shows the blue location bar.
+    activityType:
+      activity === 'car'
+        ? Location.ActivityType.AutomotiveNavigation
+        : Location.ActivityType.Fitness,
+    pausesUpdatesAutomatically: false,
+    showsBackgroundLocationIndicator: true,
   };
 }
 
