@@ -9,7 +9,12 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#F7F5F0",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.blackdragon944.stopa",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Stopa se připojuje k serveru v místní síti kvůli synchronizaci výletů."
+      }
     },
     "android": {
       "package": "com.blackdragon944.stopa",
@@ -41,6 +46,9 @@
       [
         "expo-location",
         {
+          "locationWhenInUsePermission": "Stopa používá polohu k záznamu trasy výletu.",
+          "locationAlwaysAndWhenInUsePermission": "Stopa používá polohu k záznamu trasy i se zhasnutým displejem.",
+          "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true,
           "androidForegroundServiceIcon": "./assets/android-icon-monochrome.png"
